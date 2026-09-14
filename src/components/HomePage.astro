@@ -38,18 +38,18 @@ const t = (field: IntlArray | undefined) => pickLocale(field, locale);
     <a class="site-nav__wordmark" href="/" aria-label="Somi"><Logo /></a>
     <nav aria-label={{ ca: 'Navegació principal', es: 'Navegación principal', en: 'Main navigation' }[locale]}>
       <ul class="site-nav__links">
-        <li><a class="site-nav__link" href="#ethos">Ethos</a></li>
-        <li><a class="site-nav__link" href="#activities">Activitats</a></li>
-        <li><a class="site-nav__link" href="#residency">Residència</a></li>
-        <li><a class="site-nav__link" href="#join">Uneix-te</a></li>
-        <li><a class="site-nav__link" href="#about">Sobre</a></li>
+        <li><a class="site-nav__link" href="#ethos">{t(content?.ethos?.heading)}</a></li>
+        <li><a class="site-nav__link" href="#activities">{t(content?.activities?.heading)}</a></li>
+        <li><a class="site-nav__link" href="#residency">{t(content?.residency?.heading)}</a></li>
+        <li><a class="site-nav__link" href="#join">{t(content?.join?.heading)}</a></li>
+        <li><a class="site-nav__link" href="#about">{t(content?.about?.heading)}</a></li>
       </ul>
     </nav>
     <div class="site-nav__right">
       <nav aria-label={{ ca: 'Idioma', es: 'Idioma', en: 'Language' }[locale]}>
         <ul class="locale-switcher">
-          <li><a class="locale-switcher__link" href="/"   lang="ca" hreflang="ca" aria-current={locale === 'ca' ? 'page' : undefined}>cat</a></li>
-          <li><a class="locale-switcher__link" href="/es" lang="es" hreflang="es" aria-current={locale === 'es' ? 'page' : undefined}>es</a></li>
+          <li><a class="locale-switcher__link" href="/"   lang="ca" hreflang="ca" aria-current={locale === 'ca' ? 'page' : undefined}>ca</a></li>
+          <li><a class="locale-switcher__link" href="/es" lang="es" hreflang="es" aria-current={locale === 'es' ? 'page' : undefined}>cast</a></li>
           <li><a class="locale-switcher__link" href="/en" lang="en" hreflang="en" aria-current={locale === 'en' ? 'page' : undefined}>en</a></li>
         </ul>
       </nav>

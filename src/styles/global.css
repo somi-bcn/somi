@@ -415,7 +415,7 @@ body {
   }
 
   .locale-switcher li + li::before {
-    content: '/';
+    content: '•';
     font-size: 10px;
     color: var(--color-ink);
     opacity: 0.3;
