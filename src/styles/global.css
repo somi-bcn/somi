@@ -448,10 +448,10 @@ body {
     opacity: 1;
   }
 
-  /* ── Hamburger button (visible below nav breakpoint — TBD) ───────────── */
+  /* ── Hamburger button (visible below 768px) ───────────────────────────── */
 
   .site-nav__hamburger {
-    display: none; /* toggled via media query once breakpoint is confirmed */
+    display: none;
     flex-direction: column;
     gap: 4px;
     background: none;
@@ -471,6 +471,67 @@ body {
     background: var(--color-ink);
     border-radius: 2px;
   }
+
+  /* ── Mobile nav (< 768px) ──────────────────────────────────────────────
+   * Anchor links move from the header row into a dropdown panel below the
+   * sticky nav, toggled by the hamburger button (see inline script on the
+   * button in HomePage.astro). .site-nav stays `position: sticky`, which
+   * gives the absolutely-positioned panel its containing block.
+   */
+  @media (max-width: 767px) {
+    /* Single grid row: hamburger left, wordmark centred, locale switcher
+       right. .site-nav__primary (the anchor-links <nav>) is taken out of
+       grid layout with display:contents below — it's not a grid item at
+       all, so it can't add a row or contest a column. Its
+       .site-nav__links child is absolutely positioned (relative to
+       .site-nav, the nearest positioned ancestor) when open, unaffected
+       by display:contents on its parent. */
+    .site-nav {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+    }
+
+    .site-nav__hamburger {
+      display: flex;
+      grid-column: 1;
+    }
+
+    .site-nav__wordmark {
+      grid-column: 2;
+      justify-self: center;
+    }
+
+    .site-nav__right {
+      grid-column: 3;
+    }
+
+    .site-nav__primary {
+      display: contents;
+    }
+
+    .site-nav__links {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      padding: 0.5rem var(--page-padding-x) 1rem;
+      background-color: var(--color-ground);
+      border-bottom: 1px solid rgba(17, 14, 12, 0.10);
+    }
+
+    .site-nav__links.is-open {
+      display: flex;
+    }
+
+    .site-nav__link {
+      padding-block: 0.625rem;
+    }
+  }
 }
 
 /* ─── Sections ──────────────────────────────────────────────────────────────── */
@@ -481,8 +542,8 @@ body {
     overflow: hidden;
     background-color: var(--color-red);
     color: var(--color-chalk);
-    padding-block: var(--spacing-section);
-    padding-inline: var(--page-padding-x);
+    /* padding-block: var(--spacing-section);
+    padding-inline: var(--page-padding-x); */
   }
 
   .hero__tagline {
@@ -491,5 +552,34 @@ body {
     letter-spacing: 0.12em;
     text-transform: uppercase;
     margin-block-end: 1.25rem;
+  }
+
+  .hero__grid {
+    display: grid;
+    align-items: center;
+    /* gap: 2.5rem; */
+  }
+
+  .hero__image {
+    display: flex;
+    justify-content: center;
+  }
+
+  .hero__image img {
+    width: 100%;
+    max-width: 30rem;
+    height: auto;
+    display: block;
+  }
+
+  @media (min-width: 768px) {
+    .hero__grid {
+      grid-template-columns: 1fr 1fr;
+      gap: 3rem;
+    }
+
+    .hero__image {
+      justify-content: flex-end;
+    }
   }
 }
