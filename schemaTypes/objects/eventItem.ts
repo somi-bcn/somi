@@ -2,7 +2,7 @@ import { defineField, defineType } from 'sanity';
 
 import { catalan, hasSomeLocale } from './localized';
 
-/** One entry in the Upcoming events or Agenda list. */
+/** One entry in the Upcoming events table. */
 export const eventItem = defineType({
   name: 'eventItem',
   title: 'Item',

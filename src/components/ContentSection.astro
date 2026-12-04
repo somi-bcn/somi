@@ -6,6 +6,8 @@ import type { Locale } from '../lib/sanity/locale';
 import { pickLocale } from '../lib/sanity/locale';
 import type { ContentSection, IntlArray } from '../lib/sanity/queries';
 import Pictures from './Pictures.astro';
+import ReadMore from './ReadMore.astro';
+import SectionFold from './SectionFold.astro';
 
 interface Props {
   id: string;
@@ -24,32 +26,34 @@ const style = sectionStyle(
   normalizeHexColor(stegaClean(section.backgroundColor)),
   textColorValue(stegaClean(section.textColor))
 );
-const pictures = section.pictures ?? [];
+// Only pictures with an uploaded file: an empty picture slot would otherwise
+// reserve a column and push the text aside.
+const pictures = (section.pictures ?? []).filter((picture) => stegaClean(picture.url));
 
 const subtitle = t(section.subtitle);
 const body = t(section.body);
 const cta = t(section.cta);
 ---
 
-<section id={id} class="content-section" data-layout={layout} style={style}>
-  <div class="page-wrap py-section">
-    <hgroup class="section-heading">
-      <h2>{t(section.heading)}</h2>
-      {subtitle && <p class="section-heading__subtitle">{subtitle}</p>}
-    </hgroup>
-
-    <div class="content-section__grid" data-has-pictures={pictures.length > 0 ? '' : undefined}>
-      <div class="content-section__text">
-        {body && <p class="prose-col whitespace-pre-line">{body}</p>}
-        {cta && <p data-cta>{cta}</p>}
-      </div>
-      {
-        pictures.length > 0 && (
-          <div class="content-section__pictures">
-            <Pictures pictures={pictures} locale={locale} sizes="(min-width: 768px) 50vw, 100vw" />
-          </div>
-        )
-      }
+<SectionFold
+  id={id}
+  class="content-section"
+  data-layout={layout}
+  style={style}
+  heading={t(section.heading)}
+  subtitle={subtitle}
+>
+  <div class="content-section__grid" data-has-pictures={pictures.length > 0 ? '' : undefined}>
+    <div class="content-section__text">
+      {body && <ReadMore text={body} locale={locale} />}
+      {cta && <p data-cta>{cta}</p>}
     </div>
+    {
+      pictures.length > 0 && (
+        <div class="content-section__pictures">
+          <Pictures pictures={pictures} locale={locale} sizes="(min-width: 768px) 50vw, 100vw" />
+        </div>
+      )
+    }
   </div>
-</section>
+</SectionFold>

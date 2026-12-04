@@ -1,0 +1,143 @@
+---
+/* Site footer in columns: Somi logo and description, visit (address and
+ * opening hours), contact, links, and the page's sections; then a bottom
+ * line with the copyright. A column shows only when it has content, so the
+ * owner fills it in from the Studio. See "Footer" in global.css. */
+import { stegaClean } from '@sanity/client/stega';
+
+import { normalizeHexColor, sectionStyle, textColorValue } from '../lib/color';
+import { parseFooterLinks, type FooterPart } from '../lib/footerLinks';
+import type { Locale } from '../lib/sanity/locale';
+import { pickLocale } from '../lib/sanity/locale';
+import type { HomeContent } from '../lib/sanity/queries';
+import Logo from './Logo.astro';
+
+interface Props {
+  footer: HomeContent['footer'];
+  locale: Locale;
+  /** Sections on the page, for the "On this page" column. */
+  sections: { id: string; label: string | null }[];
+}
+
+const { footer, locale, sections } = Astro.props;
+
+const labels = {
+  ca: {
+    footer: 'Peu de pàgina',
+    visit: 'Visita’ns',
+    hours: 'Horari',
+    contact: 'Contacte',
+    follow: 'Segueix-nos',
+    page: 'A la pàgina',
+    rights: 'Tots els drets reservats.',
+  },
+  es: {
+    footer: 'Pie de página',
+    visit: 'Visítanos',
+    hours: 'Horario',
+    contact: 'Contacto',
+    follow: 'Síguenos',
+    page: 'En la página',
+    rights: 'Todos los derechos reservados.',
+  },
+  en: {
+    footer: 'Footer',
+    visit: 'Visit us',
+    hours: 'Opening hours',
+    contact: 'Contact',
+    follow: 'Follow us',
+    page: 'On this page',
+    rights: 'All rights reserved.',
+  },
+}[locale];
+
+// Defaults to chalk on olive (global.css); the Studio can override both.
+const style = sectionStyle(
+  normalizeHexColor(stegaClean(footer?.backgroundColor)),
+  textColorValue(stegaClean(footer?.textColor))
+);
+
+const description = pickLocale(footer?.description, locale);
+const address = footer?.address?.trim();
+const hours = pickLocale(footer?.hours, locale);
+// Parsed from clean text: preview stega would otherwise leak into the URLs.
+const contact = parseFooterLinks(stegaClean(footer?.contact));
+const links = parseFooterLinks(stegaClean(footer?.links));
+const pageLinks = sections.filter((s) => s.label);
+
+const columns = [Boolean(address || hours), contact.length > 0, links.length > 0, pageLinks.length > 0].filter(
+  Boolean
+).length;
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer" style={style}>
+  <div class="page-wrap">
+    <div class="site-footer__grid" style={`--footer-cols: ${columns}`}>
+      <div class="site-footer__brand">
+        <a class="site-footer__logo" href="#hero" aria-label="Somi"><Logo /></a>
+        {description && <p class="whitespace-pre-line">{description}</p>}
+      </div>
+
+      {
+        (address || hours) && (
+          <section class="site-footer__col">
+            <h2 class="site-footer__title">{labels.visit}</h2>
+            {address && <address class="whitespace-pre-line">{address}</address>}
+            {hours && (
+              <p class="whitespace-pre-line">
+                <span class="site-footer__sub">{labels.hours}</span>
+                {hours}
+              </p>
+            )}
+          </section>
+        )
+      }
+
+      {
+        contact.length > 0 && (
+          <section class="site-footer__col">
+            <h2 class="site-footer__title">{labels.contact}</h2>
+            <ul class="site-footer__list">
+              {contact.map((parts: FooterPart[]) => (
+                <li>{parts.map((part) => ('href' in part ? <a href={part.href}>{part.label}</a> : part.text))}</li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+
+      {
+        links.length > 0 && (
+          <section class="site-footer__col">
+            <h2 class="site-footer__title">{labels.follow}</h2>
+            <ul class="site-footer__list">
+              {links.map((parts: FooterPart[]) => (
+                <li>{parts.map((part) => ('href' in part ? <a href={part.href}>{part.label}</a> : part.text))}</li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+
+      {
+        pageLinks.length > 0 && (
+          <nav class="site-footer__col" aria-label={labels.page}>
+            <h2 class="site-footer__title">{labels.page}</h2>
+            <ul class="site-footer__list">
+              {pageLinks.map(({ id, label }) => (
+                <li>
+                  <a href={`#${id}`}>{label}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )
+      }
+    </div>
+
+    <p class="site-footer__legal">
+      © {year} Somi. {labels.rights}
+    </p>
+  </div>
+</footer>

@@ -30,39 +30,42 @@ const style = sectionStyle(
 const duration = Math.max(12, Math.round((stegaClean(body)?.length ?? 0) * 0.3));
 
 const labels = {
-  ca: { news: 'Notícies', pause: 'Atura les notícies' },
-  es: { news: 'Noticias', pause: 'Detén las noticias' },
-  en: { news: 'News', pause: 'Pause the news' },
+  ca: { news: 'Notícies' },
+  es: { news: 'Noticias' },
+  en: { news: 'News' },
 }[locale];
 ---
 
 <aside class="news-banner" aria-label={labels.news} style={style}>
-  <p class="news-banner__label" aria-hidden="true">{labels.news}</p>
+  <p class="news-banner__label" aria-hidden="true">
+    <span class="news-banner__dot"></span>
+    {labels.news}
+  </p>
   <div class="news-banner__viewport">
     <p class="news-banner__track" style={`--news-duration: ${duration}s`}>
-      <span class="news-banner__copy">{body}</span>
-      <span class="news-banner__copy" aria-hidden="true">{body}</span>
+      <span class="news-banner__copy">
+        {body}
+        <svg class="news-banner__sparkle" viewBox="0 0 16 16" aria-hidden="true" focusable="false"
+          ><path
+            d="M8 0c.6 4.2 3.2 6.8 8 8-4.8 1.2-7.4 3.8-8 8-.6-4.2-3.2-6.8-8-8 4.8-1.2 7.4-3.8 8-8z"
+            fill="currentColor"></path></svg
+        >
+      </span>
+      <span class="news-banner__copy" aria-hidden="true">
+        {body}
+        <svg class="news-banner__sparkle" viewBox="0 0 16 16" aria-hidden="true" focusable="false"
+          ><path
+            d="M8 0c.6 4.2 3.2 6.8 8 8-4.8 1.2-7.4 3.8-8 8-.6-4.2-3.2-6.8-8-8 4.8-1.2 7.4-3.8 8-8z"
+            fill="currentColor"></path></svg
+        >
+      </span>
     </p>
   </div>
   {
     href && (
       <a class="news-banner__cta" href={href}>
-        {ctaLabel}
+        <span class="news-banner__cta-label">{ctaLabel}</span>
       </a>
     )
   }
-  <button type="button" class="news-banner__pause" aria-pressed="false" aria-label={labels.pause}>
-    <span aria-hidden="true"></span>
-  </button>
 </aside>
-
-<script>
-  // WCAG 2.2.2: moving content needs a way to stop it.
-  document.querySelectorAll<HTMLButtonElement>('.news-banner__pause').forEach((button) => {
-    button.addEventListener('click', () => {
-      const paused = button.getAttribute('aria-pressed') !== 'true';
-      button.setAttribute('aria-pressed', String(paused));
-      button.closest('.news-banner')?.toggleAttribute('data-paused', paused);
-    });
-  });
-</script>

@@ -1,0 +1,59 @@
+---
+import { stegaClean } from '@sanity/client/stega';
+
+import type { Locale } from '../lib/sanity/locale';
+
+interface Props {
+  text: string;
+  locale: Locale;
+}
+
+/** Longer bodies fold. */
+const READ_MORE_WORDS = 100;
+
+const { text, locale } = Astro.props;
+
+const long = (stegaClean(text) ?? '').trim().split(/\s+/).length > READ_MORE_WORDS;
+const textId = `read-more-${Math.random().toString(36).slice(2, 10)}`;
+
+const labels = {
+  ca: { more: 'Llegeix més', less: 'Llegeix menys' },
+  es: { more: 'Leer más', less: 'Leer menos' },
+  en: { more: 'Read more', less: 'Read less' },
+}[locale];
+---
+
+{
+  long ? (
+    <div class="read-more">
+      <p id={textId} class="prose-col whitespace-pre-line read-more__text" data-collapsed>
+        {text}
+      </p>
+      <button
+        type="button"
+        class="read-more__toggle"
+        aria-expanded="false"
+        aria-controls={textId}
+        data-more={labels.more}
+        data-less={labels.less}
+      >
+        {labels.more}
+      </button>
+    </div>
+  ) : (
+    <p class="prose-col whitespace-pre-line">{text}</p>
+  )
+}
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('.read-more__toggle').forEach((button) => {
+    button.addEventListener('click', () => {
+      const text = document.getElementById(button.getAttribute('aria-controls') ?? '');
+      if (!text) return;
+      const expand = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', String(expand));
+      text.toggleAttribute('data-collapsed', !expand);
+      button.textContent = (expand ? button.dataset.less : button.dataset.more) ?? '';
+    });
+  });
+</script>

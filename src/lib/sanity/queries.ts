@@ -21,11 +21,11 @@ export const homeContentQuery = groq`*[_type == "homePage"][0]{
   news{ active, body, ctaLabel, ctaTarget, backgroundColor, textColor },
   upcomingEvents{ heading, subtitle, ${items}, backgroundColor, textColor },
   space{ ${content} },
-  agenda{ heading, subtitle, ${items}, backgroundColor, textColor },
+  agenda{ heading, subtitle, items[]{ _key, title, description, day }, backgroundColor, textColor },
   ethos{ ${content} },
   about{ ${content} },
   join{ ${content}, cta },
-  footer{ links }
+  footer{ description, address, hours, contact, links, backgroundColor, textColor }
 }`;
 
 export interface Picture {
@@ -66,6 +66,22 @@ export interface NewsBanner {
   textColor: string | null;
 }
 
+export interface AgendaItem {
+  _key: string;
+  title: IntlArray;
+  description: IntlArray;
+  /** `monday` … `sunday` */
+  day: string | null;
+}
+
+export interface AgendaSection {
+  heading: IntlArray;
+  subtitle: IntlArray;
+  items: AgendaItem[] | null;
+  backgroundColor: string | null;
+  textColor: string | null;
+}
+
 export interface EventsSection {
   heading: IntlArray;
   subtitle: IntlArray;
@@ -86,10 +102,19 @@ export interface HomeContent {
   news: NewsBanner | null;
   upcomingEvents: EventsSection | null;
   space: ContentSection | null;
-  agenda: EventsSection | null;
+  agenda: AgendaSection | null;
   ethos: ContentSection | null;
   about: ContentSection | null;
   join: ContentSection | null;
-  /** Markdown links, one per line; see `src/lib/footerLinks.ts`. */
-  footer: { links: string | null } | null;
+  footer: {
+    description: IntlArray;
+    address: string | null;
+    hours: IntlArray;
+    /** Markdown links, one per line; see `src/lib/footerLinks.ts`. */
+    contact: string | null;
+    /** Markdown links, one per line; see `src/lib/footerLinks.ts`. */
+    links: string | null;
+    backgroundColor: string | null;
+    textColor: string | null;
+  } | null;
 }

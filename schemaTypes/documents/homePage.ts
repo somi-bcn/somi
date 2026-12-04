@@ -92,12 +92,12 @@ const textColor = () =>
     initialValue: 'default',
   });
 
-const items = () =>
+const items = (type: 'eventItem' | 'agendaItem') =>
   defineField({
     name: 'items',
-    title: 'Items',
+    title: type === 'agendaItem' ? 'Weekly activities' : 'Events',
     type: 'array',
-    of: [defineArrayMember({ type: 'eventItem' })],
+    of: [defineArrayMember({ type })],
   });
 
 const cta = () => defineField({ name: 'cta', title: 'CTA Label', type: 'internationalizedArrayString' });
@@ -116,9 +116,10 @@ const contentSection = (name: string, title: string, extra: Field[] = []) =>
     textColor(),
   ]);
 
-/** List section: heading, subtitle, a list of dated items and colours. */
-const eventsSection = (name: string, title: string) =>
-  section(name, title, [heading(HIDDEN_WHILE_EMPTY), subtitle(), items(), backgroundColor(), textColor()]);
+/** List section: heading, subtitle, a list of items and colours. Upcoming
+ *  events holds dated events; Agenda holds weekly activities by weekday. */
+const eventsSection = (name: string, title: string, type: 'eventItem' | 'agendaItem') =>
+  section(name, title, [heading(HIDDEN_WHILE_EMPTY), subtitle(), items(type), backgroundColor(), textColor()]);
 
 /** Section anchors a news button can jump to; ids match HomePage.astro. */
 const NEWS_TARGETS = [
@@ -162,6 +163,17 @@ const newsSection = () =>
     textColor(),
   ]);
 
+/** Studio check for the footer's markdown link fields. */
+const linksValid = (value: string | undefined) => {
+  const bad = invalidFooterLinks(value);
+  return bad.length === 0
+    ? true
+    : `These addresses are not valid: ${bad.join(', ')}. Use https://…, mailto:… or tel:….`;
+};
+
+/** Longest hero lede that still fits the first screen of a small phone. */
+const HERO_LEDE_MAX = 250;
+
 // ─── Document ────────────────────────────────────────────────────────────────
 
 // Field order is the order of the sections on the page.
@@ -173,34 +185,76 @@ export const homePage = defineType({
     section('hero', 'Hero', [
       heading(),
       subtitle(),
-      defineField({ name: 'lede', title: 'Lede', type: 'internationalizedArrayText' }),
+      defineField({
+        name: 'lede',
+        title: 'Lede',
+        description: `A short intro of 2–3 sentences, at most ${HERO_LEDE_MAX} characters, so the hero and the news banner fit on the first screen of a phone.`,
+        type: 'internationalizedArrayText',
+        validation: (r) =>
+          r
+            .custom((value) => {
+              const long = Array.isArray(value)
+                ? (value as { language?: string; value?: string }[]).filter(
+                    (e) => (e.value?.trim().length ?? 0) > HERO_LEDE_MAX
+                  )
+                : [];
+              return long.length === 0
+                ? true
+                : `Too long for the first screen in: ${long.map((e) => e.language).join(', ')}. Keep it under ${HERO_LEDE_MAX} characters.`;
+            })
+            .warning(),
+      }),
       pictures(),
       backgroundColor(),
       textColor(),
     ]),
     newsSection(),
-    eventsSection('upcomingEvents', 'Upcoming events'),
+    eventsSection('upcomingEvents', 'Upcoming events', 'eventItem'),
     contentSection('space', 'The space'),
-    eventsSection('agenda', 'Agenda'),
+    eventsSection('agenda', 'Agenda', 'agendaItem'),
     contentSection('ethos', 'Ethos'),
     contentSection('about', 'About'),
     contentSection('join', 'Join', [cta()]),
     section('footer', 'Footer', [
       defineField({
-        name: 'links',
-        title: 'Links',
+        name: 'description',
+        title: 'Short description',
+        description: 'One or two sentences under the Somi logo.',
+        type: 'internationalizedArrayText',
+      }),
+      defineField({
+        name: 'address',
+        title: 'Address',
+        description: 'One line per row, e.g. street, postcode and city.',
+        type: 'text',
+        rows: 3,
+      }),
+      defineField({
+        name: 'hours',
+        title: 'Opening hours',
+        description: 'One line per row, e.g. Dimarts a divendres, 17–21 h.',
+        type: 'internationalizedArrayText',
+      }),
+      defineField({
+        name: 'contact',
+        title: 'Contact',
         description:
-          'One link per line, written as [Label](address). For example: [Instagram](https://instagram.com/somi.bcn) or [Email](mailto:hola@example.com).',
+          'One per line, as [Label](address). For example: [hola@example.com](mailto:hola@example.com) or [+34 600 000 000](tel:+34600000000).',
+        type: 'text',
+        rows: 3,
+        validation: (r) => r.custom(linksValid),
+      }),
+      defineField({
+        name: 'links',
+        title: 'Social and other links',
+        description:
+          'One link per line, written as [Label](address). For example: [Instagram](https://instagram.com/somi.bcn).',
         type: 'text',
         rows: 5,
-        validation: (r) =>
-          r.custom((value: string | undefined) => {
-            const bad = invalidFooterLinks(value);
-            return bad.length === 0
-              ? true
-              : `These addresses are not valid: ${bad.join(', ')}. Use https://…, mailto:… or tel:….`;
-          }),
+        validation: (r) => r.custom(linksValid),
       }),
+      backgroundColor(),
+      textColor(),
     ]),
   ],
   preview: {

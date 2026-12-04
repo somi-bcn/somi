@@ -1,0 +1,48 @@
+---
+interface Props {
+  id: string;
+  heading: string | null;
+  subtitle?: string | null;
+  style?: string;
+  class?: string;
+  /** Start open. */
+  open?: boolean;
+  [data: `data-${string}`]: string | undefined;
+}
+
+const { id, heading, subtitle, style, class: className, open = false, ...rest } = Astro.props;
+---
+
+<section id={id} class:list={['fold', className]} style={style} {...rest}>
+  <details class="fold__details" open={open}>
+    <summary class="fold__summary">
+      <hgroup class="fold__heading">
+        <h2 class="fold__title">{heading}</h2>
+        {subtitle && <p class="fold__subtitle">{subtitle}</p>}
+      </hgroup>
+      <span class="fold__icon" aria-hidden="true"></span>
+    </summary>
+    <div class="page-wrap fold__body">
+      <slot />
+    </div>
+  </details>
+</section>
+
+<script>
+  // Open the section a link points at, before the browser scrolls to it.
+  const openTarget = (hash: string | null) => {
+    if (!hash || hash.length < 2) return;
+    const details = document.getElementById(decodeURIComponent(hash.slice(1)))?.querySelector('details.fold__details');
+    if (details instanceof HTMLDetailsElement) details.open = true;
+  };
+
+  document.addEventListener('click', (e) => {
+    const link = (e.target as Element | null)?.closest?.('a[href^="#"]');
+    if (link) openTarget(link.getAttribute('href'));
+  });
+  window.addEventListener('hashchange', () => openTarget(location.hash));
+  if (location.hash) {
+    openTarget(location.hash);
+    document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  }
+</script>

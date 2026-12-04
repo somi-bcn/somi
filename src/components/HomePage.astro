@@ -1,5 +1,4 @@
 ---
-import { stegaClean } from '@sanity/client/stega';
 import { VisualEditing } from '@sanity/astro/visual-editing';
 
 import '../styles/global.css';
@@ -8,13 +7,12 @@ import { localePath, locales, pickLocale } from '../lib/sanity/locale';
 import type { IntlArray } from '../lib/sanity/queries';
 import { isPreview } from '../lib/sanity/preview';
 import { getHomeContent } from '../lib/sanity/getHomeContent';
-import { normalizeHexColor, sectionStyle, textColorValue } from '../lib/color';
-import { parseFooterLinks } from '../lib/footerLinks';
+import AgendaSection from './AgendaSection.astro';
 import ContentSection from './ContentSection.astro';
 import EventsSection from './EventsSection.astro';
 import Logo from './Logo.astro';
-import NewsBanner from './NewsBanner.astro';
-import Pictures from './Pictures.astro';
+import FirstScreen from './FirstScreen.astro';
+import Footer from './Footer.astro';
 
 interface Props {
   locale: Locale;
@@ -32,26 +30,14 @@ const sections = (
   [
     { id: 'upcoming-events', kind: 'events', section: content?.upcomingEvents },
     { id: 'space', kind: 'content', section: content?.space },
-    { id: 'agenda', kind: 'events', section: content?.agenda },
+    { id: 'agenda', kind: 'agenda', section: content?.agenda },
     { id: 'ethos', kind: 'content', section: content?.ethos },
     { id: 'about', kind: 'content', section: content?.about },
     { id: 'join', kind: 'content', section: content?.join },
   ] as const
 ).filter(({ section }) => section && t(section.heading));
 
-const news = content?.news;
-const showNews = Boolean(news?.active && t(news.body));
 const sectionIds = sections.map(({ id }) => id);
-
-const hero = content?.hero;
-const heroStyle = sectionStyle(
-  normalizeHexColor(stegaClean(hero?.backgroundColor)),
-  textColorValue(stegaClean(hero?.textColor))
-);
-const heroPictures = hero?.pictures ?? [];
-const heroSubtitle = t(hero?.subtitle);
-// Parsed from clean text: preview stega would otherwise leak into the URLs.
-const footerLines = parseFooterLinks(stegaClean(content?.footer?.links));
 ---
 
 <!doctype html>
@@ -152,68 +138,36 @@ const footerLines = parseFooterLinks(stegaClean(content?.footer?.links));
       });
     </script>
     <main>
-      <section id="hero" class="hero" style={heroStyle}>
-        <section class="page-wrap py-section">
-          <hgroup class="section-heading">
-            <h1>{t(hero?.heading)}</h1>
-            {heroSubtitle && <p class="section-heading__subtitle">{heroSubtitle}</p>}
-          </hgroup>
-          <div class="hero__grid">
-            <p class="prose-col whitespace-pre-line">{t(hero?.lede)}</p>
-            <div class="hero__image">
-              {
-                heroPictures.length > 0 ? (
-                  <Pictures pictures={heroPictures} locale={locale} sizes="(min-width: 768px) 30rem, 100vw" eager />
-                ) : (
-                  <img
-                    src="/images/performance.png"
-                    alt={
-                      {
-                        ca: 'Il·lustració d’una actuació',
-                        es: 'Ilustración de una actuación',
-                        en: 'Illustration of a performance',
-                      }[locale]
-                    }
-                  />
-                )
-              }
-            </div>
-          </div>
-        </section>
-      </section>
-
-      {news && showNews && <NewsBanner news={news} locale={locale} sectionIds={sectionIds} />}
+      <FirstScreen hero={content?.hero ?? null} news={content?.news ?? null} locale={locale} sectionIds={sectionIds} />
 
       {
         sections.map((entry) =>
           entry.kind === 'events'
-            ? entry.section && <EventsSection id={entry.id} section={entry.section} locale={locale} />
-            : entry.section && <ContentSection id={entry.id} section={entry.section} locale={locale} />
+            ? entry.section && <EventsSection id={entry.id} section={entry.section} locale={locale} open />
+            : entry.kind === 'agenda'
+              ? entry.section && <AgendaSection id={entry.id} section={entry.section} locale={locale} />
+              : entry.section && <ContentSection id={entry.id} section={entry.section} locale={locale} />
         )
       }
     </main>
 
-    {
-      footerLines.length > 0 && (
-        <footer class="site-footer">
-          <nav class="page-wrap" aria-label={{ ca: 'Peu de pàgina', es: 'Pie de página', en: 'Footer' }[locale]}>
-            <ul class="site-footer__links">
-              {footerLines.map((parts) => (
-                <li>{parts.map((part) => ('href' in part ? <a href={part.href}>{part.label}</a> : part.text))}</li>
-              ))}
-            </ul>
-          </nav>
-        </footer>
-      )
-    }
+    <Footer
+      footer={content?.footer ?? null}
+      locale={locale}
+      sections={sections.map(({ id, section }) => ({ id, label: t(section?.heading) }))}
+    />
 
     {
       preview && (
-        <a href="/api/draft-mode/disable">
+        <a class="exit-preview" href="/api/draft-mode/disable" hidden>
           {{ ca: 'Surt de la previsualització', es: 'Sal de la vista previa', en: 'Exit preview' }[locale]}
         </a>
       )
     }
+    <script is:inline>
+      // Preview only: show the exit link, except inside the Studio, which has its own controls.
+      if (window.self === window.top) document.querySelector('.exit-preview')?.removeAttribute('hidden');
+    </script>
     <VisualEditing enabled={preview} />
   </body>
 </html>

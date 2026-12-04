@@ -48,7 +48,7 @@ Artifact: https://claude.ai/code/artifact/f4318f6d-29eb-4b88-a47d-ff7913735fdf
 ### Type scale
 | Role         | Size (clamp)                              | Weight | lh   | ls        | Other           |
 |-------------|-------------------------------------------|--------|------|-----------|-----------------|
-| H1 / Hero   | `clamp(3rem, 2.25rem + 3.9vw, 4.5rem)` (48–72 px) | 700 | 1.05 | −0.02em | `text-wrap: balance` |
+| H1 / Hero   | `min(clamp(1.75rem, 1.25rem + 2.5vw, 3.25rem), 6svh)` (28–52 px, capped by screen height) | 700 | 1.08 | −0.02em | `text-wrap: pretty`, so lines fill the full width |
 | H2 / Section | `clamp(1.75rem, 1.5rem + 1.3vw, 2.125rem)` (28–34 px) | 500 | 1.2 | −0.015em | |
 | H3 / Subsection | `clamp(1.25rem, 1.15rem + 0.52vw, 1.44rem)` (20–23 px) | 500 | 1.35 | — | |
 | Body        | `clamp(1rem, 0.95rem + 0.26vw, 1.125rem)` (16–18 px) | 400 | 1.65 | — | max-width 58ch |
@@ -63,25 +63,42 @@ Artifact: https://claude.ai/code/artifact/f4318f6d-29eb-4b88-a47d-ff7913735fdf
 | After H2             | `margin-bottom: 1.75rem` |
 | After H3             | `margin-bottom: 1rem` |
 | Between paragraphs   | `margin-bottom: 1.25rem` |
-| Section vertical pad | `padding-block: 6rem` |
+| Section bottom pad (open) | `clamp(1.5rem, 1rem + 2vw, 2.5rem)` (24–40 px; was 6rem, then 4rem) |
+| Section heading bar | `padding-block: clamp(1rem, 0.75rem + 1vw, 1.5rem)` (16–24 px) |
 | Layout item gap      | `gap: 1.75–3rem`      |
 
 ---
 
-## Hero section
+## Hero section and news banner (first screen)
 
-```css
-.hero__tagline {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  margin-block-end: 1.25rem;
-}
-```
+Hero and news banner fill exactly one screen below the sticky nav (`.first-screen`, `min-height: calc(100svh - var(--nav-height))`), with the banner on the bottom edge, visible without scrolling on every device. `svh` keeps it above mobile browser bars.
 
-Tagline renders as a small uppercase label above the H1. Colour inherits from the hero section (chalk on red).
+- **No empty bands:** padding (`clamp(1rem, 6svh, 5rem)`), the gap between text and pictures (`clamp(1rem, 4svh, 3rem)`), the H1 (`clamp(1.5rem, min(1.25rem + 2.5vw, 6.5svh), 4rem)`, 24–64 px) and the lede (`clamp(1rem, 0.5rem + 1.2svh, 1.25rem)`) all grow with the screen height. The picture strip takes all the height left over (`flex: 1 1 0`, at least `min(6rem, 18svh)`). Short screens shrink everything instead of pushing the banner down.
+- **Verified** in Chromium: the banner's bottom edge lands exactly on the bottom of the screen at 375×667, 360×640, 360×740, 390×844, 412×915, 768×1024, 1024×768, 1366×768, 1440×900, 1920×1080 and 844×390 landscape, with the banner on and off.
+- **Lede limit:** this only holds for a lede up to ~250 characters. The Studio warns above that per language. A longer lede grows the hero (nothing is cut off) and pushes the banner below the fold on phones.
+- **Layout:** one column on every screen. Subtitle label, H1 across the full width, lede (max 70ch), then the picture strip.
+- **Subtitle:** a small uppercase label (0.75rem, 600, 0.12em) above the H1, inside the same `<hgroup>`. It replaced the old tagline.
+- **Picture strip** (`HeroCarousel.astro`): 4:3 tiles as tall as the space left (see above), 0.75rem apart (margin, not gap), 0.5rem radius, `object-fit: cover`. A continuous carousel: the row drifts right to left in an endless loop at ~40 px/s. The script repeats the pictures until one set covers the strip, then doubles it, so the loop is seamless with any number of pictures (even one). Copies are `aria-hidden` with empty alt. A round pause button, chalk on olive, sits bottom right; the row also pauses on hover and keyboard focus. Reduced motion: no drift and no copies, and the row can be scrolled by hand. Without pictures, the static illustration shows.
+- **News banner:** `min-height: clamp(3.5rem, 8svh, 4.5rem)`, text `clamp(1rem, 0.95rem + 0.4vw, 1.25rem)`. Ink on yellow (12.43 : 1), with faint diagonal white stripes (14% alpha) for texture.
+  - **Label:** a tilted (−3°) pill sticker, chalk on olive (7.45 : 1, AAA), with a 3px offset red shadow and a "live" dot that pulses (1.6s). Always olive, whatever colours the Studio sets, so it stays the most visible element. Size `clamp(0.8125rem, 0.75rem + 0.35vw, 1rem)`.
+  - **Separator:** a red four-point sparkle between repeats of the scrolling text, spinning once every 6s. Red on yellow is 4.08 : 1, decorative only.
+  - **Reduced motion:** no scrolling, pulse or spin, and the sparkle is hidden.
+- **No pause button on the news banner** (owner's call). It still stops on hover and keyboard focus, and doesn't move at all under reduced motion.
+- **News link:** same colour and font as the banner text, weight 600, underlined (1px → 2px on hover). No arrow. Fixed at the right, so it never moves. The scrolling text fades in and out at the edges (mask).
 
+## Sections below the first screen
+
+- **Fold** (`SectionFold.astro`, native `<details>`): every section opens and closes. Closed by default, except Upcoming events, which starts open; only the H2 shows, in a bar with a +/− icon on the right. No rules between sections (dropped as too strict): background colours and spacing separate them. The space between heading and content is the same in every section, `clamp(1.5rem, 1rem + 2vw, 2.5rem)`. Any link to the section's anchor (menu, news button, a shared URL) opens it. Opening animates the height where `::details-content` is supported; reduced motion opens instantly. The content stays in the HTML for search engines and find-in-page.
+- **Subtitle:** a small uppercase label right under the H2, in the same `<hgroup>` (0.8125rem, 600, 0.08em). Shown only while the section is open.
+- **Upcoming events table:** a real `<table>`, one row per event, soonest first: columns date (short format, e.g. "8 dic 2026") · event · description · price, with small uppercase column headers. Body-size text; date and event name in 600. Columns and rows are split by wobbly hand-drawn rules in the text colour (SVG mask over `currentColor`). Extra space above the table. Below 600px each event stacks, with a hand-drawn rule between events. 
+- **Read more** (`ReadMore.astro`): a body over 100 words shows its first 6 lines and an underlined "Read more" button (Llegeix més / Leer más) that reveals the rest. The full text stays in the HTML.
+- **Exit preview:** a small olive pill fixed bottom left, only in preview mode and only outside the Studio.
+- **Weekly agenda** (`AgendaSection.astro`): Agenda entries are weekly activities (title, description, day of the week), not dated events. Seven columns Monday–Sunday from 960px, split by the same hand-drawn rules, day names in small uppercase above a hand-drawn line. Each activity is a small card, a 7% tint of the text colour, title in 600, description at 14px. Empty days keep an empty column. Below 960px the days stack and empty days hide.
+- **Pictures in text sections:** at most 400px tall, never wider than half the section; 0.5rem radius. The text takes the rest of the width.
+- **Text beside pictures** is centred vertically against them, not stuck to the top.
+- **Layout without pictures:** picture slots with no uploaded file are ignored, so a "reversed" section without pictures keeps its text on the left.
+- **Footer** (`Footer.astro`): chalk on olive by default (7.45 : 1); background and text colour can be set in the Studio. Columns: Somi logo and short description, then Visit us (address, opening hours), Contact, Follow us, On this page (section links); each column shows only when it has content. One column on phones, two from 600px, one row from 960px (logo column wider). Small uppercase column titles, underlined links. Bottom line: "© {current year} Somi. All rights reserved." (translated) above a thin 25% rule. Studio fields: description and hours (translated), address, contact and links (markdown links).
+- **No horizontal scroll, ever:** `overflow-x: clip` on `html` and `body` as a safety net.
 
 ## Layout
 
@@ -111,7 +128,7 @@ Tagline renders as a small uppercase label above the H1. Colour inherits from th
 }
 .site-nav__wordmark svg {
   display: block;
-  width: 2.75rem;
+  width: 3.75rem;
   height: auto;
   transform: translateY(-3px);
 }
@@ -122,11 +139,12 @@ Tagline renders as a small uppercase label above the H1. Colour inherits from th
 | Height             | 56px                                         | Starting value; adjust once real content in place |
 | Position           | `sticky; top: 0; z-index: 50`               | |
 | Background         | `var(--color-ground)` / #EFE3DE             | Subtle bottom border separates from content |
+| Alignment          | Wordmark at the page edge (`--page-padding-x`) | First link lines up with the page text where the screen is wide enough (from ~1432px; the gap to the wordmark shrinks to 1rem at most); narrower, links follow the wordmark |
 | Wordmark (SVG)     | `width: 2.75rem; height: auto`              | No width/height on SVG element itself |
 | Wordmark colour    | `fill="currentColor"` → parent `color: var(--color-red)` | |
 | Wordmark lift      | `transform: translateY(-3px)`               | Optical alignment with anchor link caps |
 | Anchor links       | 11.5px · weight 500 · ls 0.04em · opacity 0.75 | |
-| Hamburger bp       | TBD                                          | Decide once real link text is in place |
+| Hamburger bp       | below 1024px                                 | Six links overflowed the screen at tablet widths |
 | Locale switcher    | `ca` `/` · `cast` `/es` · `en` `/en`        | Right-aligned, always visible |
 
 ### SVG wordmark markup
@@ -160,4 +178,3 @@ _Expand as schema evolves._
 
 ## Pending / TBD
 
-- Nav hamburger breakpoint — TBD once real link text is in place
