@@ -1,0 +1,68 @@
+---
+import { stegaClean } from '@sanity/client/stega';
+
+import { normalizeHexColor, sectionStyle, textColorValue } from '../lib/color';
+import type { Locale } from '../lib/sanity/locale';
+import { pickLocale } from '../lib/sanity/locale';
+import type { NewsBanner } from '../lib/sanity/queries';
+
+interface Props {
+  news: NewsBanner;
+  locale: Locale;
+  /** Anchor ids of the sections actually on the page. */
+  sectionIds: readonly string[];
+}
+
+const { news, locale, sectionIds } = Astro.props;
+
+const body = pickLocale(news.body, locale);
+const ctaLabel = pickLocale(news.ctaLabel, locale);
+const target = stegaClean(news.ctaTarget);
+const href = ctaLabel && target && sectionIds.includes(target) ? `#${target}` : null;
+
+// Defaults to ink on yellow (global.css); the Studio can override both.
+const style = sectionStyle(
+  normalizeHexColor(stegaClean(news.backgroundColor)),
+  textColorValue(stegaClean(news.textColor))
+);
+
+// Same reading speed whatever the length: roughly 0.3 s per character.
+const duration = Math.max(12, Math.round((stegaClean(body)?.length ?? 0) * 0.3));
+
+const labels = {
+  ca: { news: 'Notícies', pause: 'Atura les notícies' },
+  es: { news: 'Noticias', pause: 'Detén las noticias' },
+  en: { news: 'News', pause: 'Pause the news' },
+}[locale];
+---
+
+<aside class="news-banner" aria-label={labels.news} style={style}>
+  <p class="news-banner__label" aria-hidden="true">{labels.news}</p>
+  <div class="news-banner__viewport">
+    <p class="news-banner__track" style={`--news-duration: ${duration}s`}>
+      <span class="news-banner__copy">{body}</span>
+      <span class="news-banner__copy" aria-hidden="true">{body}</span>
+    </p>
+  </div>
+  {
+    href && (
+      <a class="news-banner__cta" href={href}>
+        {ctaLabel}
+      </a>
+    )
+  }
+  <button type="button" class="news-banner__pause" aria-pressed="false" aria-label={labels.pause}>
+    <span aria-hidden="true"></span>
+  </button>
+</aside>
+
+<script>
+  // WCAG 2.2.2: moving content needs a way to stop it.
+  document.querySelectorAll<HTMLButtonElement>('.news-banner__pause').forEach((button) => {
+    button.addEventListener('click', () => {
+      const paused = button.getAttribute('aria-pressed') !== 'true';
+      button.setAttribute('aria-pressed', String(paused));
+      button.closest('.news-banner')?.toggleAttribute('data-paused', paused);
+    });
+  });
+</script>

@@ -1,0 +1,58 @@
+---
+import { stegaClean } from '@sanity/client/stega';
+
+import { normalizeHexColor, sectionStyle, textColorValue } from '../lib/color';
+import type { Locale } from '../lib/sanity/locale';
+import { pickLocale } from '../lib/sanity/locale';
+import type { EventsSection, IntlArray } from '../lib/sanity/queries';
+
+interface Props {
+  id: string;
+  section: EventsSection;
+  locale: Locale;
+}
+
+const { id, section, locale } = Astro.props;
+
+const t = (field: IntlArray | undefined) => pickLocale(field, locale);
+
+const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' });
+const formatDate = (date: string) => dateFormat.format(new Date(`${date}T00:00:00Z`));
+
+const style = sectionStyle(
+  normalizeHexColor(stegaClean(section.backgroundColor)),
+  textColorValue(stegaClean(section.textColor))
+);
+const subtitle = t(section.subtitle);
+const items = section.items ?? [];
+---
+
+<section id={id} class="events-section" style={style}>
+  <div class="page-wrap py-section">
+    <hgroup class="section-heading">
+      <h2>{t(section.heading)}</h2>
+      {subtitle && <p class="section-heading__subtitle">{subtitle}</p>}
+    </hgroup>
+
+    {
+      items.length > 0 && (
+        <ul class="event-list">
+          {items.map((item) => {
+            // The date feeds `datetime` and Intl, so drop preview stega first.
+            const date = stegaClean(item.date);
+            const description = t(item.description);
+            const price = t(item.price);
+            return (
+              <li class="event-list__item">
+                <h3>{t(item.title)}</h3>
+                {date && <time datetime={date}>{formatDate(date)}</time>}
+                {description && <p class="whitespace-pre-line">{description}</p>}
+                {price && <p class="event-list__price">{price}</p>}
+              </li>
+            );
+          })}
+        </ul>
+      )
+    }
+  </div>
+</section>

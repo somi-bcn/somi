@@ -1,13 +1,20 @@
 ---
+import { stegaClean } from '@sanity/client/stega';
 import { VisualEditing } from '@sanity/astro/visual-editing';
 
 import '../styles/global.css';
 import type { Locale } from '../lib/sanity/locale';
-import { pickLocale } from '../lib/sanity/locale';
+import { localePath, locales, pickLocale } from '../lib/sanity/locale';
 import type { IntlArray } from '../lib/sanity/queries';
 import { isPreview } from '../lib/sanity/preview';
 import { getHomeContent } from '../lib/sanity/getHomeContent';
+import { normalizeHexColor, sectionStyle, textColorValue } from '../lib/color';
+import { parseFooterLinks } from '../lib/footerLinks';
+import ContentSection from './ContentSection.astro';
+import EventsSection from './EventsSection.astro';
 import Logo from './Logo.astro';
+import NewsBanner from './NewsBanner.astro';
+import Pictures from './Pictures.astro';
 
 interface Props {
   locale: Locale;
@@ -18,6 +25,33 @@ const preview = isPreview(Astro.cookies);
 const content = await getHomeContent(preview);
 
 const t = (field: IntlArray | undefined) => pickLocale(field, locale);
+
+// Page order after the hero and the news banner. A section stays hidden until it has a heading, so
+// new, still-empty sections don't render as blank bands.
+const sections = (
+  [
+    { id: 'upcoming-events', kind: 'events', section: content?.upcomingEvents },
+    { id: 'space', kind: 'content', section: content?.space },
+    { id: 'agenda', kind: 'events', section: content?.agenda },
+    { id: 'ethos', kind: 'content', section: content?.ethos },
+    { id: 'about', kind: 'content', section: content?.about },
+    { id: 'join', kind: 'content', section: content?.join },
+  ] as const
+).filter(({ section }) => section && t(section.heading));
+
+const news = content?.news;
+const showNews = Boolean(news?.active && t(news.body));
+const sectionIds = sections.map(({ id }) => id);
+
+const hero = content?.hero;
+const heroStyle = sectionStyle(
+  normalizeHexColor(stegaClean(hero?.backgroundColor)),
+  textColorValue(stegaClean(hero?.textColor))
+);
+const heroPictures = hero?.pictures ?? [];
+const heroSubtitle = t(hero?.subtitle);
+// Parsed from clean text: preview stega would otherwise leak into the URLs.
+const footerLines = parseFooterLinks(stegaClean(content?.footer?.links));
 ---
 
 <!doctype html>
@@ -32,101 +66,154 @@ const t = (field: IntlArray | undefined) => pickLocale(field, locale);
     <link rel="preload" as="font" type="font/woff2" href="/fonts/lexend-latin.woff2" crossorigin />
     <meta name="generator" content={Astro.generator} />
     <title>Somi</title>
+    {locales.map((l) => <link rel="alternate" hreflang={l} href={new URL(localePath(l), Astro.site).href} />)}
+    <link rel="alternate" hreflang="x-default" href={new URL('/', Astro.site).href} />
   </head>
   <body>
-  <header class="site-nav">
-    <button
-      type="button"
-      class="site-nav__hamburger"
-      aria-expanded="false"
-      aria-controls="site-nav-links"
-      aria-label={{ ca: 'Obre el menú', es: 'Abre el menú', en: 'Open menu' }[locale]}
-    >
-      <span></span>
-      <span></span>
-      <span></span>
-    </button>
-    <a class="site-nav__wordmark" href="/" aria-label="Somi"><Logo /></a>
-    <nav class="site-nav__primary" aria-label={{ ca: 'Navegació principal', es: 'Navegación principal', en: 'Main navigation' }[locale]}>
-      <ul class="site-nav__links" id="site-nav-links">
-        <li><a class="site-nav__link" href="#ethos">{t(content?.ethos?.heading)}</a></li>
-        <li><a class="site-nav__link" href="#activities">{t(content?.activities?.heading)}</a></li>
-        <li><a class="site-nav__link" href="#residency">{t(content?.residency?.heading)}</a></li>
-        <li><a class="site-nav__link" href="#join">{t(content?.join?.heading)}</a></li>
-        <li><a class="site-nav__link" href="#about">{t(content?.about?.heading)}</a></li>
-      </ul>
-    </nav>
-    <div class="site-nav__right">
-      <nav aria-label={{ ca: 'Idioma', es: 'Idioma', en: 'Language' }[locale]}>
-        <ul class="locale-switcher">
-          <li><a class="locale-switcher__link" href="/"   lang="ca" hreflang="ca" aria-current={locale === 'ca' ? 'page' : undefined}>ca</a></li>
-          <li><a class="locale-switcher__link" href="/es" lang="es" hreflang="es" aria-current={locale === 'es' ? 'page' : undefined}>cast</a></li>
-          <li><a class="locale-switcher__link" href="/en" lang="en" hreflang="en" aria-current={locale === 'en' ? 'page' : undefined}>en</a></li>
+    <header class="site-nav">
+      <button
+        type="button"
+        class="site-nav__hamburger"
+        aria-expanded="false"
+        aria-controls="site-nav-links"
+        aria-label={{ ca: 'Obre el menú', es: 'Abre el menú', en: 'Open menu' }[locale]}
+      >
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+      <a class="site-nav__wordmark" href="/" aria-label="Somi"><Logo /></a>
+      <nav
+        class="site-nav__primary"
+        aria-label={{ ca: 'Navegació principal', es: 'Navegación principal', en: 'Main navigation' }[locale]}
+      >
+        <ul class="site-nav__links" id="site-nav-links">
+          {
+            sections.map(({ id, section }) => (
+              <li>
+                <a class="site-nav__link" href={`#${id}`}>
+                  {t(section?.heading)}
+                </a>
+              </li>
+            ))
+          }
         </ul>
       </nav>
-    </div>
-  </header>
+      <div class="site-nav__right">
+        <nav aria-label={{ ca: 'Idioma', es: 'Idioma', en: 'Language' }[locale]}>
+          <ul class="locale-switcher">
+            <li>
+              <a
+                class="locale-switcher__link"
+                href="/"
+                lang="ca"
+                hreflang="ca"
+                aria-current={locale === 'ca' ? 'page' : undefined}>ca</a
+              >
+            </li>
+            <li>
+              <a
+                class="locale-switcher__link"
+                href="/es"
+                lang="es"
+                hreflang="es"
+                aria-current={locale === 'es' ? 'page' : undefined}>cast</a
+              >
+            </li>
+            <li>
+              <a
+                class="locale-switcher__link"
+                href="/en"
+                lang="en"
+                hreflang="en"
+                aria-current={locale === 'en' ? 'page' : undefined}>en</a
+              >
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </header>
 
-  <script>
-    const hamburger = document.querySelector<HTMLButtonElement>('.site-nav__hamburger');
-    const links = document.getElementById('site-nav-links');
+    <script>
+      const hamburger = document.querySelector<HTMLButtonElement>('.site-nav__hamburger');
+      const links = document.getElementById('site-nav-links');
 
-    hamburger?.addEventListener('click', () => {
-      const open = hamburger.getAttribute('aria-expanded') === 'true';
-      hamburger.setAttribute('aria-expanded', String(!open));
-      links?.classList.toggle('is-open', !open);
-    });
+      hamburger?.addEventListener('click', () => {
+        const open = hamburger.getAttribute('aria-expanded') === 'true';
+        hamburger.setAttribute('aria-expanded', String(!open));
+        links?.classList.toggle('is-open', !open);
+      });
 
-    links?.addEventListener('click', (e) => {
-      if ((e.target as HTMLElement).closest('a')) {
-        hamburger?.setAttribute('aria-expanded', 'false');
-        links.classList.remove('is-open');
-      }
-    });
-  </script>
+      links?.addEventListener('click', (e) => {
+        if ((e.target as HTMLElement).closest('a')) {
+          hamburger?.setAttribute('aria-expanded', 'false');
+          links.classList.remove('is-open');
+        }
+      });
+    </script>
     <main>
-      <section id="hero" class="hero">
+      <section id="hero" class="hero" style={heroStyle}>
         <section class="page-wrap py-section">
-          <p class="hero__tagline">{t(content?.hero?.tagline)}</p>
-          <h1>{t(content?.hero?.heading)}</h1>
+          <hgroup class="section-heading">
+            <h1>{t(hero?.heading)}</h1>
+            {heroSubtitle && <p class="section-heading__subtitle">{heroSubtitle}</p>}
+          </hgroup>
           <div class="hero__grid">
-            <p class="prose-col whitespace-pre-line">{t(content?.hero?.lede)}</p>
+            <p class="prose-col whitespace-pre-line">{t(hero?.lede)}</p>
             <div class="hero__image">
-              <img src="/images/performance.png" alt="Illustration of a performance" />
+              {
+                heroPictures.length > 0 ? (
+                  <Pictures pictures={heroPictures} locale={locale} sizes="(min-width: 768px) 30rem, 100vw" eager />
+                ) : (
+                  <img
+                    src="/images/performance.png"
+                    alt={
+                      {
+                        ca: 'Il·lustració d’una actuació',
+                        es: 'Ilustración de una actuación',
+                        en: 'Illustration of a performance',
+                      }[locale]
+                    }
+                  />
+                )
+              }
             </div>
           </div>
         </section>
       </section>
 
-      <section id="ethos" class="page-wrap py-section">
-        <h2>{t(content?.ethos?.heading)}</h2>
-        <p class="prose-col whitespace-pre-line">{t(content?.ethos?.body)}</p>
-      </section>
+      {news && showNews && <NewsBanner news={news} locale={locale} sectionIds={sectionIds} />}
 
-      <section id="activities" class="page-wrap py-section">
-        <h2>{t(content?.activities?.heading)}</h2>
-        <p class="prose-col whitespace-pre-line">{t(content?.activities?.body)}</p>
-        <p data-cta>{t(content?.activities?.cta)}</p>
-      </section>
-
-      <section id="join" class="page-wrap py-section">
-        <h2>{t(content?.join?.heading)}</h2>
-        <p class="prose-col whitespace-pre-line">{t(content?.join?.body)}</p>
-        <p data-cta>{t(content?.join?.cta)}</p>
-      </section>
-
-      <section id="residency" class="page-wrap py-section">
-        <h2>{t(content?.residency?.heading)}</h2>
-        <p class="prose-col whitespace-pre-line">{t(content?.residency?.body)}</p>
-      </section>
-
-      <section id="about" class="page-wrap py-section">
-        <h2>{t(content?.about?.heading)}</h2>
-        <p class="prose-col whitespace-pre-line">{t(content?.about?.body)}</p>
-      </section>
+      {
+        sections.map((entry) =>
+          entry.kind === 'events'
+            ? entry.section && <EventsSection id={entry.id} section={entry.section} locale={locale} />
+            : entry.section && <ContentSection id={entry.id} section={entry.section} locale={locale} />
+        )
+      }
     </main>
 
-    {preview && <a href="/api/draft-mode/disable">Exit preview</a>}
+    {
+      footerLines.length > 0 && (
+        <footer class="site-footer">
+          <nav class="page-wrap" aria-label={{ ca: 'Peu de pàgina', es: 'Pie de página', en: 'Footer' }[locale]}>
+            <ul class="site-footer__links">
+              {footerLines.map((parts) => (
+                <li>{parts.map((part) => ('href' in part ? <a href={part.href}>{part.label}</a> : part.text))}</li>
+              ))}
+            </ul>
+          </nav>
+        </footer>
+      )
+    }
+
+    {
+      preview && (
+        <a href="/api/draft-mode/disable">
+          {{ ca: 'Surt de la previsualització', es: 'Sal de la vista previa', en: 'Exit preview' }[locale]}
+        </a>
+      )
+    }
     <VisualEditing enabled={preview} />
   </body>
 </html>

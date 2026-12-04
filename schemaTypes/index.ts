@@ -1,5 +1,6 @@
 import { homePage } from './documents/homePage';
-import { event } from './documents/event';
 import { siteSettings } from './documents/siteSettings';
+import { eventItem } from './objects/eventItem';
+import { picture } from './objects/picture';
 
-export const schemaTypes = [homePage, event, siteSettings];
+export const schemaTypes = [homePage, siteSettings, picture, eventItem];

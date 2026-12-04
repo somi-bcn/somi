@@ -34,7 +34,9 @@ if (!env.SANITY_API_READ_TOKEN) {
 export default defineConfig({
   site: 'https://somibcn.org',
   output: 'server',
-  adapter: netlify(),
+  adapter: netlify({
+    devFeatures: { edgeFunctions: false, images: true, environmentVariables: false },
+  }),
   i18n: {
     defaultLocale: 'ca',
     locales: ['ca', 'es', 'en'],

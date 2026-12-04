@@ -10,6 +10,4 @@ export const structure: StructureResolver = (S) =>
       S.listItem()
         .title('Site Settings')
         .child(S.document().schemaType('siteSettings').documentId('siteSettings')),
-      S.divider(),
-      S.documentTypeListItem('event').title('Events'),
     ]);
