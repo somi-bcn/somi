@@ -2,7 +2,6 @@ import { defineConfig } from 'sanity';
 import { structureTool } from 'sanity/structure';
 import { presentationTool } from 'sanity/presentation';
 import { internationalizedArray } from 'sanity-plugin-internationalized-array';
-import { languageFilter } from '@sanity/language-filter';
 import { projectId, dataset, locales } from './sanity.constants';
 import { schemaTypes } from './schemaTypes';
 import { structure } from './structure';
@@ -28,11 +27,7 @@ export default defineConfig({
       languages: languageConfig,
       defaultLanguages: ['ca'],
       fieldTypes: ['string', 'text'],
-    }),
-    languageFilter({
-      supportedLanguages: languageConfig,
-      defaultLanguages: ['ca'],
-      documentTypes: ['homePage', 'siteSettings', 'event'],
+      languageFilter: { documentTypes: ['homePage', 'siteSettings'], defaultLanguages: ['ca'] },
     }),
   ],
   schema: {

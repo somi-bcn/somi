@@ -168,7 +168,7 @@
  *   --gap-p           1.25rem
  *   --gap-h2          1.75rem
  *   --gap-h1          3rem
- *   --spacing-section 6rem
+ *   --spacing-section 1.5rem → 2.5rem (fluid; was 6rem, then 4rem; reduced Dec 2026)
  *
  *   Component gap (flex/grid siblings within a section — activity tiles, team
  *   members, CTA pairs) is ~2rem; confirm in D3 once layout shapes are set.
@@ -198,7 +198,7 @@
   --text-body:  clamp(1rem, 0.185vw + 0.958rem, 1.125rem);     /* 16 → 18 px */
 
   /* section-level spacing */
-  --spacing-section: 6rem;
+  --spacing-section: clamp(1.5rem, 1rem + 2vw, 2.5rem);
 }
 
 /* intra-section spacing — used in @layer base below; not exposed as utilities */
@@ -207,6 +207,13 @@
   --gap-h2: 1.75rem;
   --gap-h3: 1rem;
   --gap-p:  1.25rem;
+}
+
+/* Nothing may ever scroll the page sideways. clip, not hidden, so the
+ * sticky nav keeps working. */
+html,
+body {
+  overflow-x: clip;
 }
 
 body {
@@ -287,6 +294,9 @@ body {
   --page-max-width:  1280px;
   --page-padding-x:  clamp(1rem, 5vw, 2.5rem);
   --prose-max-width: 70ch;
+  /* Side padding of a full-width bar whose content lines up with .page-wrap
+   * (nav, section headings). The % resolves against the bar's own width. */
+  --page-gutter: max(var(--page-padding-x), calc((100% - var(--page-max-width)) / 2 + var(--page-padding-x)));
 }
 
 @layer components {
@@ -303,9 +313,9 @@ body {
 
 /* ─── Navigation ─────────────────────────────────────────────────────────────
  *
- * Sticky 56px bar. Wordmark left, anchor links centred, locale switcher right.
- * Hamburger replaces anchor links below a breakpoint TBD once real link text
- * is in place.
+ * Sticky 56px bar, its content lined up with the page text (--page-gutter):
+ * wordmark and anchor links packed left, locale switcher right.
+ * The hamburger replaces the anchor links below 1024px.
  *
  * ─── Tokens ─────────────────────────────────────────────────────────────────
  *
@@ -321,15 +331,17 @@ body {
  *
  * ─── Reflow (WCAG 1.4.10) ───────────────────────────────────────────────────
  *
- *   padding-inline uses var(--page-padding-x) (clamp-based), so the nav
+ *   padding-inline never drops below var(--page-padding-x), so the nav
  *   scales down to 320px / 400% zoom without overflow. Anchor links move
- *   behind the hamburger at the TBD breakpoint.
+ *   behind the hamburger below 1024px.
  *
  * ─────────────────────────────────────────────────────────────────────────── */
 
 :root {
   --nav-height: 56px;
   --nav-z: 50;
+  --nav-gap: clamp(1.5rem, 3vw, 2.5rem);
+  --wordmark-width: 3.75rem;
 }
 
 /* Anchor scroll offset for sticky nav */
@@ -349,7 +361,8 @@ body {
     padding-inline: var(--page-padding-x);
     background-color: var(--color-ground);
     border-bottom: 1px solid rgba(17, 14, 12, 0.10);
-    gap: 1rem;
+    gap: var(--nav-gap);
+    container-type: inline-size;
   }
 
   .site-nav__wordmark {
@@ -361,25 +374,47 @@ body {
 
   .site-nav__wordmark svg {
     display: block;
-    width: 2.75rem;
+    width: var(--wordmark-width);
     height: auto;
     transform: translateY(-3px);
   }
 
-  /* Anchor links — hidden (via hamburger) below breakpoint TBD */
+  /* Anchor links, packed left. The first one lines up with the page text
+   * (.page-wrap), so the margin pushes it from the wordmark to where the
+   * text starts: half of what the screen has beyond --page-max-width, minus
+   * the wordmark and the gap. On screens where the text starts at the edge
+   * the links simply follow the wordmark. 100cqw is the nav's content
+   * width (the nav is a size container), so its padding is added back.
+   * Behind the hamburger below 1024px, where six links don't fit. */
+  .site-nav__primary {
+    flex: 1;
+    min-width: 0;
+    --nav-align: calc(
+      (100cqw + 2 * var(--page-padding-x) - var(--page-max-width)) / 2 - var(--wordmark-width) - var(--nav-gap)
+    );
+    margin-inline-start: max(0px, var(--nav-align));
+  }
+
+  /* From where the text sits at least 1rem past the wordmark, the gap may
+   * shrink down to 1rem so the first link still lines up. */
+  @media (min-width: 1432px) {
+    .site-nav__primary {
+      margin-inline-start: max(calc(1rem - var(--nav-gap)), var(--nav-align));
+    }
+  }
+
   .site-nav__links {
     display: flex;
     align-items: center;
     gap: 1.75rem;
-    flex: 1;
-    justify-content: center;
+    justify-content: flex-start;
     list-style: none;
     padding: 0;
     margin: 0;
   }
 
   .site-nav__link {
-    font-size: 11.5px;
+    font-size: 13px;
     font-weight: 500;
     letter-spacing: 0.04em;
     color: var(--color-ink);
@@ -448,7 +483,7 @@ body {
     opacity: 1;
   }
 
-  /* ── Hamburger button (visible below 768px) ───────────────────────────── */
+  /* ── Hamburger button (visible below 1024px) ──────────────────────────── */
 
   .site-nav__hamburger {
     display: none;
@@ -472,13 +507,13 @@ body {
     border-radius: 2px;
   }
 
-  /* ── Mobile nav (< 768px) ──────────────────────────────────────────────
+  /* ── Mobile nav (< 1024px) ─────────────────────────────────────────────
    * Anchor links move from the header row into a dropdown panel below the
    * sticky nav, toggled by the hamburger button (see inline script on the
    * button in HomePage.astro). .site-nav stays `position: sticky`, which
    * gives the absolutely-positioned panel its containing block.
    */
-  @media (max-width: 767px) {
+  @media (max-width: 1023px) {
     /* Single grid row: hamburger left, wordmark centred, locale switcher
        right. .site-nav__primary (the anchor-links <nav>) is taken out of
        grid layout with display:contents below — it's not a grid item at
@@ -519,7 +554,7 @@ body {
       flex-direction: column;
       align-items: stretch;
       gap: 0;
-      padding: 0.5rem var(--page-padding-x) 1rem;
+      padding: 0.5rem var(--page-gutter) 1rem;
       background-color: var(--color-ground);
       border-bottom: 1px solid rgba(17, 14, 12, 0.10);
     }
@@ -537,49 +572,1058 @@ body {
 /* ─── Sections ──────────────────────────────────────────────────────────────── */
 
 @layer components {
+  /* ─── First screen ────────────────────────────────────────────────────────
+ *
+   * Hero + news banner fill exactly one screen below the sticky nav, with
+   * the banner on the bottom edge: visible without scrolling, on every
+   * device. svh (small viewport height) is the height with mobile browser
+   * bars showing, so the banner is never hidden behind them; vh is the
+   * fallback.
+ *
+   * One column on every screen: subtitle label, H1 across the full width,
+   * lede, then the picture strip. No empty bands: padding, gaps, H1 and lede
+   * size all grow with the screen height, and the picture strip takes all
+   * the height left over (at least 6rem, or 18svh on short screens). Short screens shrink everything
+   * instead of pushing the banner down. That holds for a lede of up to ~250
+   * characters, the limit the Studio warns at. Longer content grows the
+   * hero, never cut off.
+ *
+   *   --hero-pad   vertical padding inside the hero: 16 → 80 px (6svh)
+   *   --hero-gap   between text block and pictures: 16 → 48 px (4svh)
+   *   --text-hero  hero H1: 24 → 64 px, by width and capped at 6.5svh
+   *   --text-lede  lede: 16 → 20 px, by height
+ *
+   * The subtitle reads as a small label above the H1, inside the same
+   * <hgroup>, so it still belongs to the heading.
+ *
+   * ────────────────────────────────────────────────────────────────────── */
+
+  .first-screen {
+    --hero-pad: clamp(1rem, 6svh, 5rem);
+    --hero-gap: clamp(1rem, 4svh, 3rem);
+    --text-hero: clamp(1.5rem, min(1.25rem + 2.5vw, 6.5svh), 4rem);
+    --text-lede: clamp(1rem, 0.5rem + 1.2svh, 1.25rem);
+
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - var(--nav-height));
+    min-height: calc(100svh - var(--nav-height));
+  }
+
   .hero {
+    position: relative;
+    isolation: isolate;
+    flex: 1;
+    display: flex;
     width: 100%;
     overflow: hidden;
     background-color: var(--color-red);
     color: var(--color-chalk);
-    /* padding-block: var(--spacing-section);
-    padding-inline: var(--page-padding-x); */
   }
 
-  .hero__tagline {
+  /* The Somi wordmark, outlined only, behind the hero. Fine strokes (2px
+   * whatever the size) in the text colour, under the content, so it adds
+   * texture without getting in the way of reading.
+   *   Phones: upright along the right side (reading bottom to top), partly
+   *   off the right edge, 30%.
+   *   From 768px: lying across the whole hero, centred, a little wider than
+   *   the page so it runs off both sides, 22% (it sits behind the H1). */
+  .hero__mark {
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .hero__mark svg {
+    display: block;
+    fill: none;
+    stroke: currentColor;
+  }
+
+  .hero__mark path {
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .hero__mark--upright {
+    top: -3%;
+    right: -22%;
+    height: 80%;
+    opacity: 0.3;
+  }
+
+  .hero__mark--upright svg {
+    width: auto;
+    height: 100%;
+  }
+
+  .hero__mark--wide {
+    display: none;
+    top: 50%;
+    left: 50%;
+    width: 112%;
+    transform: translate(-50%, -50%);
+    opacity: 0.22;
+  }
+
+  .hero__mark--wide svg {
+    width: 100%;
+    height: auto;
+  }
+
+  @media (min-width: 768px) {
+    .hero__mark--upright {
+      display: none;
+    }
+
+    .hero__mark--wide {
+      display: block;
+    }
+  }
+
+  .hero__inner {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--hero-gap);
+    min-width: 0;
+    padding-block: var(--hero-pad);
+  }
+
+  .hero__heading {
+    margin-bottom: clamp(0.5rem, 2.5svh, 1.75rem);
+  }
+
+  .hero__subtitle {
     font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    margin-block-end: 1.25rem;
+    margin-bottom: clamp(0.375rem, 1.5svh, 1rem);
   }
 
-  .hero__grid {
-    display: grid;
-    align-items: center;
-    /* gap: 2.5rem; */
+  /* Lines fill the full width (no balanced, shorter lines). */
+  .hero__heading h1 {
+    font-size: var(--text-hero);
+    line-height: 1.08;
+    margin-bottom: 0;
+    text-wrap: pretty;
   }
 
-  .hero__image {
+  /* Words between *asterisks* in the hero heading: the NEWS sticker's
+   * lettering (Lexend, uppercase, tracked out) in the banner's yellow, which
+   * ties the hero to the banner below it. Yellow on the red hero is 4.08 : 1:
+   * AA for large text, short of AAA; the H1 is always large and bold.
+   * 0.85em so the capitals sit at the height of the lowercase line. */
+  .hero__accent {
+    font-size: 0.85em;
+    font-style: normal;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-yellow);
+  }
+
+  .hero__lede {
+    width: min(70ch, 100%);
+    font-size: var(--text-lede);
+    line-height: 1.55;
+  }
+
+  /* Takes all the height left in the hero. Basis 0 and an explicit
+   * min-height so the pictures' own size never stretches it. */
+  .hero__media {
+    flex: 1 1 0;
     display: flex;
-    justify-content: center;
+    min-width: 0;
+    min-height: min(6rem, 18svh);
   }
 
-  .hero__image img {
-    width: 100%;
-    max-width: 30rem;
-    height: auto;
+  /* From 768px the strip is clamp(9rem, 27svh, 17rem) tall (144 → 272 px)
+   * and sits low in the hero: the height left over is shared equally above
+   * the text and between text and strip, so the strip stays close to the
+   * bottom while the text keeps some air above it. It still
+   * shrinks if the text needs the room, so the banner stays on the first
+   * screen. Phones keep the strip filling the space left. */
+  @media (min-width: 768px) {
+    .first-screen {
+      --hero-pad: clamp(1.5rem, 6svh, 5rem);
+      --hero-gap: clamp(1.5rem, 7svh, 4.5rem);
+    }
+
+    .hero__text,
+    .hero__media {
+      margin-top: auto;
+    }
+
+    .hero__media {
+      flex: 0 1 clamp(9rem, 27svh, 17rem);
+    }
+  }
+
+  .hero__illustration {
+    height: 100%;
+    max-height: 100%;
+    width: auto;
+    object-fit: contain;
+  }
+
+  /* ─── Hero picture strip ─────────────────────────────────────────────────
+ *
+   * 4:3 tiles in a row under the lede (HeroCarousel.astro), as tall as the
+   * space left in the first screen (see .hero__media). A continuous
+   * carousel: the row drifts right to left in an endless loop at ~40 px/s.
+   * The script repeats the pictures so the loop is seamless with any number
+   * of them, and sets --drift-distance / --drift-duration. Tiles are spaced
+   * with margin, not gap, so both halves of the track are exactly equal.
+   * Pauses on hover, keyboard focus and with the pause button (chalk on
+   * olive, 28px target; WCAG 2.2.2 and 2.5.8). Reduced motion: no drift, no
+   * copies, and the row can be scrolled by hand.
+   *
+   * The strip keeps to the text column, cut cleanly at its edges. One look
+   * for all pictures: a light warm filter (less saturation, a touch of
+   * sepia and contrast) that drops on hover.
+ *
+   * ────────────────────────────────────────────────────────────────────── */
+
+  .hero-strip {
+    position: relative;
+    flex: 1;
+    display: flex;
+    min-width: 0;
+  }
+
+  .hero-strip__viewport {
+    flex: 1;
+    display: flex;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .hero-strip__track {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .hero-strip__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hero-strip[data-drifting] .hero-strip__track {
+    flex: none;
+    overflow: visible;
+    animation: hero-drift var(--drift-duration, 30s) linear infinite;
+  }
+
+  .hero-strip[data-drifting]:hover .hero-strip__track,
+  .hero-strip[data-drifting]:focus-within .hero-strip__track,
+  .hero-strip[data-paused] .hero-strip__track {
+    animation-play-state: paused;
+  }
+
+  @keyframes hero-drift {
+    to {
+      transform: translateX(var(--drift-distance, -50%));
+    }
+  }
+
+  .hero-strip__item {
+    flex: none;
+    height: 100%;
+    aspect-ratio: 4 / 3;
+    margin-inline-end: 0.75rem;
+  }
+
+  .hero-strip__item img {
     display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 0.5rem;
+    background-color: rgb(17 14 12 / 0.2);
+    filter: saturate(0.8) sepia(0.14) contrast(1.06);
+    transition: filter 300ms ease;
+  }
+
+  .hero-strip__item:hover img {
+    filter: none;
+  }
+
+  .hero-strip__pause {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background-color: var(--color-olive);
+    color: var(--color-chalk);
+    cursor: pointer;
+  }
+
+  .hero-strip__pause[hidden] {
+    display: none;
+  }
+
+  .hero-strip__pause:focus-visible {
+    outline: 2px solid var(--color-chalk);
+    outline-offset: 2px;
+  }
+
+  .hero-strip__pause span {
+    width: 0.5rem;
+    height: 0.625rem;
+    border-inline: 2px solid currentColor;
+  }
+
+  .hero-strip__pause[aria-pressed='true'] span {
+    width: 0;
+    height: 0;
+    border-inline: 0;
+    border-block: 0.3rem solid transparent;
+    border-inline-start: 0.5rem solid currentColor;
+  }
+}
+
+@layer components {
+  /* ─── Section folds ──────────────────────────────────────────────────────
+ *
+   * Every section below the first screen opens and closes (SectionFold.astro,
+   * native <details>). Closed by default: only the heading shows, in a bar
+   * with a +/− icon. No rules between sections: background colours and
+   * spacing separate them.
+   * A link to the section's anchor opens it. The heading lines up with the
+   * page text (--page-gutter). Opening animates its height where the browser
+   * supports ::details-content; reduced motion opens instantly.
+ *
+   *   --fold-pad   vertical padding of the heading bar: 16 → 24 px
+   *   --fold-gap   space between the heading and the content: 24 → 40 px,
+   *                the same in every section (text, pictures or table)
+ *
+   * ────────────────────────────────────────────────────────────────────── */
+
+  .fold {
+    --fold-pad: clamp(1rem, 0.75rem + 1vw, 1.5rem);
+    --fold-gap: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+    /* Hand-drawn rules (events table, weekly agenda): wobbly SVG lines used
+     * as masks over currentColor, so they follow the text colour. */
+    --rule-v: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 200' preserveAspectRatio='none'%3E%3Cpath d='M4.6 1C2 22 6.4 38 3.6 61S1.9 99 5.4 124 2.4 168 4.3 199' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+    --rule-h: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 8' preserveAspectRatio='none'%3E%3Cpath d='M1 4.6C22 2 38 6.4 61 3.6S99 1.9 124 5.4 168 2.4 199 4.3' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+
+  .fold__details {
+    interpolate-size: allow-keywords;
+  }
+
+  .fold__details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 350ms ease,
+      content-visibility 350ms allow-discrete;
+  }
+
+  .fold__details[open]::details-content {
+    block-size: auto;
+  }
+
+  .fold__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: var(--fold-pad);
+    padding-inline: var(--page-gutter);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .fold__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .fold__summary:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -4px;
+  }
+
+  .fold__title {
+    margin-bottom: 0;
+  }
+
+  /* A small label right under the heading, inside the same <hgroup>; only
+   * shown while the section is open. */
+  .fold__subtitle {
+    margin-top: 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  .fold__details:not([open]) .fold__subtitle {
+    display: none;
+  }
+
+  /* A plus that turns into a minus when open. */
+  .fold__icon {
+    position: relative;
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .fold__icon::before,
+  .fold__icon::after {
+    content: '';
+    position: absolute;
+    inset: calc(50% - 1px) 0 auto;
+    height: 2px;
+    border-radius: 1px;
+    background-color: currentColor;
+    transition: transform 250ms ease;
+  }
+
+  .fold__icon::after {
+    transform: rotate(90deg);
+  }
+
+  .fold__details[open] .fold__icon::after {
+    transform: rotate(0deg);
+  }
+
+  .fold__body {
+    padding-top: var(--fold-gap);
+    padding-bottom: var(--spacing-section);
+  }
+
+  /* ─── Read more ─────────────────────────────────────────────────────────
+   * Bodies over 100 words (ReadMore.astro) show their first 6 lines and a
+   * "Read more" button, underlined like a link, that reveals the rest. */
+  .read-more__text[data-collapsed] {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 6;
+    line-clamp: 6;
+    overflow: hidden;
+  }
+
+  .read-more__toggle {
+    margin-top: 0.75rem;
+    min-height: 24px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+    cursor: pointer;
+  }
+
+  .read-more__toggle:hover,
+  .read-more__toggle:focus-visible {
+    text-decoration-thickness: 2px;
+  }
+
+  .read-more__toggle:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  /* Preview only, outside the Studio: a small pill in the corner. */
+  .exit-preview {
+    position: fixed;
+    left: 1rem;
+    bottom: 1rem;
+    z-index: var(--nav-z);
+    padding: 0.5rem 0.9rem;
+    border-radius: 999px;
+    background-color: var(--color-olive);
+    color: var(--color-chalk);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .exit-preview[hidden] {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fold__details::details-content,
+    .fold__icon::before,
+    .fold__icon::after {
+      transition: none;
+    }
+  }
+
+  .content-section__grid {
+    display: grid;
+    gap: 2.5rem;
+    align-items: start;
+  }
+
+  .content-section__pictures {
+    display: grid;
+    gap: 1rem;
+  }
+
+  /* Pictures stay modest: at most 400px tall, never wider than their column. */
+  .content-section__pictures img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 400px;
+    object-fit: cover;
+    border-radius: 0.5rem;
   }
 
   @media (min-width: 768px) {
-    .hero__grid {
-      grid-template-columns: 1fr 1fr;
+    /* Text centred against the pictures, not stuck to the top. */
+    /* The text takes the room the small pictures leave (at most half). */
+    .content-section__grid[data-has-pictures] {
+      grid-template-columns: minmax(0, 1fr) fit-content(50%);
       gap: 3rem;
+      align-items: center;
     }
 
-    .hero__image {
-      justify-content: flex-end;
+    .content-section[data-layout='reversed'] .content-section__grid[data-has-pictures] {
+      grid-template-columns: fit-content(50%) minmax(0, 1fr);
+    }
+
+    .content-section[data-layout='reversed'] .content-section__pictures {
+      order: -1;
+    }
+  }
+
+  /* ─── Events table (Upcoming events) ─────────────────────────────────────
+   *
+   * A real table: one row per event, soonest first (sorted in
+   * EventsSection.astro), columns date · event · description · price, so
+   * more events make more rows. Text at body size, the date and event name
+   * in 600. Columns and rows are split by wobbly, hand-drawn rules in the
+   * text colour: SVG lines used as masks over currentColor, so they follow
+   * the Studio's text colour. Column headers are small uppercase labels.
+   * Below 600px each event stacks (date, event, description, price) with a
+   * hand-drawn rule between events.
+   *
+   * ────────────────────────────────────────────────────────────────────── */
+
+  .event-table {
+    --cell-pad: clamp(0.75rem, 0.5rem + 1vw, 1.25rem);
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-body);
+    line-height: 1.5;
+    text-align: start;
+  }
+
+  .event-table th,
+  .event-table td {
+    position: relative;
+    padding: 0.875rem var(--cell-pad);
+    vertical-align: top;
+    text-align: start;
+    font-weight: 400;
+  }
+
+  .event-table :is(th, td):first-child {
+    padding-inline-start: 0;
+  }
+
+  .event-table :is(th, td):last-child {
+    padding-inline-end: 0;
+  }
+
+  .event-table thead th {
+    padding-top: 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .event-table__date,
+  .event-table__price {
+    white-space: nowrap;
+  }
+
+  .event-table td.event-table__date,
+  .event-table th.event-table__title {
+    font-weight: 600;
+  }
+
+  .event-table :is(th, td)::before,
+  .event-table :is(th, td)::after {
+    position: absolute;
+    background-color: currentColor;
+    mask-repeat: no-repeat;
+    mask-size: 100% 100%;
+  }
+
+  /* Down the left of every column but the first, in the body rows (the
+   * header row is too short for the line to read as drawn). */
+  .event-table tbody :is(th, td):not(:first-child)::before {
+    content: '';
+    inset: 0 auto 0 -4px;
+    width: 8px;
+    mask-image: var(--rule-v);
+  }
+
+  /* Across the bottom of the header and of every row but the last. */
+  .event-table thead :is(th, td)::after,
+  .event-table tbody tr:not(:last-child) :is(th, td)::after {
+    content: '';
+    inset: auto 0 -4px;
+    height: 8px;
+    mask-image: var(--rule-h);
+  }
+
+  @media (max-width: 599px) {
+    .event-table,
+    .event-table tbody,
+    .event-table tr,
+    .event-table th,
+    .event-table td {
+      display: block;
+    }
+
+    .event-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .event-table tr {
+      position: relative;
+      padding-block: 1rem;
+    }
+
+    .event-table tbody tr:first-child {
+      padding-top: 0;
+    }
+
+    .event-table th,
+    .event-table td {
+      padding: 0;
+    }
+
+    .event-table :is(th, td)::before,
+    .event-table :is(th, td)::after {
+      content: none !important;
+    }
+
+    .event-table tbody tr:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 -4px;
+      height: 8px;
+      background-color: currentColor;
+      mask: var(--rule-h) no-repeat 0 0 / 100% 100%;
+    }
+  }
+
+  /* ─── Weekly agenda ──────────────────────────────────────────────────────
+   *
+   * AgendaSection.astro: seven columns, Monday to Sunday, from 960px, split
+   * by the same hand-drawn rules as the events table. Each activity is a
+   * small card (a 7% tint of the text colour, so it works on any Studio
+   * background) with its title in 600 and a short description. Days without
+   * activities keep their column, empty. Below 960px the days stack, each
+   * day name above its cards, and empty days are hidden.
+   *
+   * ────────────────────────────────────────────────────────────────────── */
+
+  .agenda-week {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .agenda-week__day[data-empty] {
+    display: none;
+  }
+
+  .agenda-week__name {
+    margin-bottom: 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  .agenda-week__items {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .agenda-card {
+    padding: 0.625rem 0.75rem;
+    border-radius: 0.5rem;
+    background-color: color-mix(in srgb, currentColor 7%, transparent);
+    overflow-wrap: anywhere;
+  }
+
+  .agenda-card p {
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  .agenda-card p + p {
+    margin-top: 0.25rem;
+  }
+
+  .agenda-card__title {
+    font-weight: 600;
+  }
+
+  @media (min-width: 960px) {
+    .agenda-week {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 0;
+    }
+
+    .agenda-week__day,
+    .agenda-week__day[data-empty] {
+      position: relative;
+      display: block;
+      min-height: 8rem;
+      padding-inline: 0.625rem;
+    }
+
+    .agenda-week__day:first-child {
+      padding-inline-start: 0;
+    }
+
+    .agenda-week__day:last-child {
+      padding-inline-end: 0;
+    }
+
+    /* Day names sit on a hand-drawn line across the week. */
+    .agenda-week__name {
+      position: relative;
+      padding-bottom: 0.625rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .agenda-week__name::after,
+    .agenda-week__day:not(:first-child)::before {
+      content: '';
+      position: absolute;
+      background-color: currentColor;
+      mask-repeat: no-repeat;
+      mask-size: 100% 100%;
+    }
+
+    .agenda-week__name::after {
+      inset: auto -0.625rem -4px;
+      height: 8px;
+      mask-image: var(--rule-h);
+    }
+
+    .agenda-week__day:first-child .agenda-week__name::after {
+      left: 0;
+    }
+
+    .agenda-week__day:last-child .agenda-week__name::after {
+      right: 0;
+    }
+
+    .agenda-week__day:not(:first-child)::before {
+      inset: 0 auto 0 -4px;
+      width: 8px;
+      mask-image: var(--rule-v);
+    }
+  }
+
+  /* ─── Footer ─────────────────────────────────────────────────────────────
+   *
+   * Chalk on olive by default (7.45 : 1, AAA); the Studio can override both.
+   * Columns (Footer.astro): logo and description, then up to four columns
+   * (visit, contact, follow, on this page), each shown only with content.
+   * One column on phones, two from 600px (logo across the top), all in one
+   * row from 960px, the logo column wider. A thin rule in the text colour
+   * (25%) sets off the copyright line.
+   *
+   * ────────────────────────────────────────────────────────────────────── */
+
+  .site-footer {
+    padding-block: clamp(2.5rem, 2rem + 2vw, 4rem) 1.5rem;
+    background-color: var(--color-olive);
+    color: var(--color-chalk);
+    font-size: 0.9375rem;
+  }
+
+  .site-footer p,
+  .site-footer address {
+    font-size: inherit;
+    font-style: normal;
+    line-height: 1.6;
+  }
+
+  .site-footer__grid {
+    display: grid;
+    gap: 2rem;
+  }
+
+  @media (min-width: 600px) {
+    .site-footer__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .site-footer__brand {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (min-width: 960px) {
+    .site-footer__grid {
+      grid-template-columns: minmax(0, 1.6fr) repeat(var(--footer-cols, 1), minmax(0, 1fr));
+      gap: 2.5rem;
+    }
+
+    .site-footer__brand {
+      grid-column: auto;
+    }
+  }
+
+  .site-footer__brand p {
+    max-width: 36ch;
+    margin-top: 1rem;
+  }
+
+  .site-footer__logo {
+    display: inline-block;
+    color: inherit;
+  }
+
+  .site-footer__logo svg {
+    display: block;
+    width: 6rem;
+    height: auto;
+  }
+
+  .site-footer__title {
+    margin-bottom: 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  .site-footer__sub {
+    display: block;
+    margin-top: 0.75rem;
+    font-weight: 600;
+  }
+
+  .site-footer__list {
+    display: grid;
+    gap: 0.375rem;
+  }
+
+  .site-footer a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  .site-footer__logo,
+  .site-footer__logo:hover {
+    text-decoration: none;
+  }
+
+  .site-footer a:hover,
+  .site-footer a:focus-visible {
+    text-decoration-thickness: 2px;
+  }
+
+  .site-footer__legal {
+    margin-top: clamp(2rem, 1.5rem + 2vw, 3rem);
+    padding-top: 1.25rem;
+    border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    font-size: 0.8125rem;
+  }
+}
+
+@layer components {
+  .news-banner {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.5rem, 2vw, 1rem);
+    min-height: clamp(3.5rem, 8svh, 4.5rem);
+    font-size: clamp(1rem, 0.95rem + 0.4vw, 1.25rem);
+    padding-inline: var(--page-padding-x);
+    background-color: var(--color-yellow);
+    /* Faint diagonal stripes: texture without touching text contrast. */
+    background-image: repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.14) 0 0.75rem, transparent 0.75rem 1.5rem);
+    color: var(--color-ink);
+  }
+
+  .news-banner p + p {
+    margin-top: 0;
+  }
+
+  /* A tilted sticker: chalk on olive (7.45 : 1, AAA) with an offset red
+   * shadow and a "live" dot that pulses. Always olive, whatever colours the
+   * Studio gives the banner, so it stays the most visible thing on it. */
+  .news-banner__label {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.4em 0.85em;
+    border-radius: 999px;
+    background-color: var(--color-olive);
+    color: var(--color-chalk);
+    box-shadow: 3px 3px 0 var(--color-red);
+    transform: rotate(-3deg);
+    font-size: clamp(0.8125rem, 0.75rem + 0.35vw, 1rem);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    line-height: 1.2;
+  }
+
+  .news-banner__dot {
+    position: relative;
+    width: 0.5em;
+    height: 0.5em;
+    border-radius: 50%;
+    background-color: currentColor;
+  }
+
+  .news-banner__dot::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background-color: currentColor;
+    animation: news-pulse 1.6s ease-out infinite;
+  }
+
+  /* Decorative separator between repeats of the scrolling text. Red on
+   * yellow is 4.08 : 1, fine for decoration only. */
+  .news-banner__sparkle {
+    display: inline-block;
+    width: 0.9em;
+    height: 0.9em;
+    margin-inline: 1.5em;
+    vertical-align: -0.1em;
+    color: var(--color-red);
+    animation: news-spin 6s linear infinite;
+  }
+
+  /* Text fades in and out at the edges instead of being cut off. */
+  .news-banner__viewport {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
+    container-type: inline-size;
+  }
+
+  .news-banner__track {
+    font-size: inherit; /* beat the base p size; the banner sets it */
+    display: flex;
+    width: max-content;
+    white-space: nowrap;
+    animation: news-scroll var(--news-duration, 20s) linear infinite;
+  }
+
+  .news-banner__copy {
+    min-width: 100cqw;
+  }
+
+  .news-banner:hover .news-banner__track,
+  .news-banner:focus-within .news-banner__track {
+    animation-play-state: paused;
+  }
+
+  /* Reads as part of the banner text: same colour and font, underlined.
+   * Fixed at the right, so it never moves. */
+  .news-banner__cta {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .news-banner__cta-label {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+    transition: text-decoration-thickness 150ms ease;
+  }
+
+  .news-banner__cta:hover .news-banner__cta-label,
+  .news-banner__cta:focus-visible .news-banner__cta-label {
+    text-decoration-thickness: 2px;
+  }
+
+  .news-banner__cta:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  @keyframes news-pulse {
+    from {
+      transform: scale(1);
+      opacity: 0.7;
+    }
+    to {
+      transform: scale(2.6);
+      opacity: 0;
+    }
+  }
+
+  @keyframes news-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes news-scroll {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .news-banner__track {
+      width: auto;
+      white-space: normal;
+      animation: none;
+    }
+
+    .news-banner__copy {
+      min-width: 0;
+    }
+
+    .news-banner__dot::after,
+    .news-banner__sparkle {
+      animation: none;
+    }
+
+    .news-banner__copy .news-banner__sparkle {
+      display: none;
+    }
+
+    .news-banner__copy[aria-hidden='true'] {
+      display: none;
     }
   }
 }

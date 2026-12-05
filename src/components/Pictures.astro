@@ -1,0 +1,37 @@
+---
+import type { Locale } from '../lib/sanity/locale';
+import { pickLocale } from '../lib/sanity/locale';
+import { imageSources } from '../lib/sanity/image';
+import type { Picture } from '../lib/sanity/queries';
+
+interface Props {
+  pictures: Picture[];
+  locale: Locale;
+  /** `sizes` attribute: how wide the pictures render at each breakpoint. */
+  sizes: string;
+  /** Load eagerly (above the fold). */
+  eager?: boolean;
+}
+
+const { pictures, locale, sizes, eager = false } = Astro.props;
+
+const rendered = pictures.flatMap((picture) => {
+  const sources = imageSources(picture.url, picture.width);
+  return sources ? [{ ...picture, ...sources, alt: pickLocale(picture.alt, locale) }] : [];
+});
+---
+
+{
+  rendered.map((picture) => (
+    <img
+      src={picture.src}
+      srcset={picture.srcset}
+      sizes={sizes}
+      width={picture.width ?? undefined}
+      height={picture.height ?? undefined}
+      alt={picture.alt}
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+    />
+  ))
+}

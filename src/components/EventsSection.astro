@@ -1,0 +1,77 @@
+---
+/* Upcoming events as a table: one row per event, soonest first, columns
+ * date · event · description · price split by hand-drawn rules. See
+ * "Events table" in global.css. */
+import { stegaClean } from '@sanity/client/stega';
+
+import { normalizeHexColor, sectionStyle, textColorValue } from '../lib/color';
+import type { Locale } from '../lib/sanity/locale';
+import { pickLocale } from '../lib/sanity/locale';
+import type { EventsSection, IntlArray } from '../lib/sanity/queries';
+import SectionFold from './SectionFold.astro';
+
+interface Props {
+  id: string;
+  section: EventsSection;
+  locale: Locale;
+  /** Start open. */
+  open?: boolean;
+}
+
+const { id, section, locale, open = false } = Astro.props;
+
+const t = (field: IntlArray | undefined) => pickLocale(field, locale);
+
+// The date column stays narrow with a shorter date (8 dic 2026).
+const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+const formatDate = (date: string) => dateFormat.format(new Date(`${date}T00:00:00Z`));
+
+const style = sectionStyle(
+  normalizeHexColor(stegaClean(section.backgroundColor)),
+  textColorValue(stegaClean(section.textColor))
+);
+const subtitle = t(section.subtitle);
+const items = section.items ?? [];
+// Soonest first, so the table reads top to bottom in date order. Dates are
+// YYYY-MM-DD, so text order is date order; undated items go last.
+const dateKey = (date: string | null) => stegaClean(date) || '9999-12-31';
+const columns = {
+  ca: { date: 'Data', title: 'Activitat', description: 'Descripció', price: 'Preu' },
+  es: { date: 'Fecha', title: 'Actividad', description: 'Descripción', price: 'Precio' },
+  en: { date: 'Date', title: 'Event', description: 'Description', price: 'Price' },
+}[locale];
+const ordered = items.toSorted((a, b) => dateKey(a.date).localeCompare(dateKey(b.date)));
+---
+
+<SectionFold id={id} class="events-section" style={style} heading={t(section.heading)} subtitle={subtitle} open={open}>
+  {
+    items.length > 0 && (
+      <table class="event-table">
+        <thead>
+          <tr>
+            <th scope="col">{columns.date}</th>
+            <th scope="col">{columns.title}</th>
+            <th scope="col">{columns.description}</th>
+            <th scope="col">{columns.price}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {ordered.map((item) => {
+            // The date feeds `datetime` and Intl, so drop preview stega first.
+            const date = stegaClean(item.date);
+            return (
+              <tr>
+                <td class="event-table__date">{date && <time datetime={date}>{formatDate(date)}</time>}</td>
+                <th scope="row" class="event-table__title">
+                  {t(item.title)}
+                </th>
+                <td class="whitespace-pre-line">{t(item.description)}</td>
+                <td class="event-table__price">{t(item.price)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    )
+  }
+</SectionFold>

@@ -1,0 +1,71 @@
+---
+import { stegaClean } from '@sanity/client/stega';
+
+import { normalizeHexColor, sectionStyle, textColorValue } from '../lib/color';
+import type { Locale } from '../lib/sanity/locale';
+import { pickLocale } from '../lib/sanity/locale';
+import type { NewsBanner } from '../lib/sanity/queries';
+
+interface Props {
+  news: NewsBanner;
+  locale: Locale;
+  /** Anchor ids of the sections actually on the page. */
+  sectionIds: readonly string[];
+}
+
+const { news, locale, sectionIds } = Astro.props;
+
+const body = pickLocale(news.body, locale);
+const ctaLabel = pickLocale(news.ctaLabel, locale);
+const target = stegaClean(news.ctaTarget);
+const href = ctaLabel && target && sectionIds.includes(target) ? `#${target}` : null;
+
+// Defaults to ink on yellow (global.css); the Studio can override both.
+const style = sectionStyle(
+  normalizeHexColor(stegaClean(news.backgroundColor)),
+  textColorValue(stegaClean(news.textColor))
+);
+
+// Same reading speed whatever the length: roughly 0.3 s per character.
+const duration = Math.max(12, Math.round((stegaClean(body)?.length ?? 0) * 0.3));
+
+const labels = {
+  ca: { news: 'Notícies' },
+  es: { news: 'Noticias' },
+  en: { news: 'News' },
+}[locale];
+---
+
+<aside class="news-banner" aria-label={labels.news} style={style}>
+  <p class="news-banner__label" aria-hidden="true">
+    <span class="news-banner__dot"></span>
+    {labels.news}
+  </p>
+  <div class="news-banner__viewport">
+    <p class="news-banner__track" style={`--news-duration: ${duration}s`}>
+      <span class="news-banner__copy">
+        {body}
+        <svg class="news-banner__sparkle" viewBox="0 0 16 16" aria-hidden="true" focusable="false"
+          ><path
+            d="M8 0c.6 4.2 3.2 6.8 8 8-4.8 1.2-7.4 3.8-8 8-.6-4.2-3.2-6.8-8-8 4.8-1.2 7.4-3.8 8-8z"
+            fill="currentColor"></path></svg
+        >
+      </span>
+      <span class="news-banner__copy" aria-hidden="true">
+        {body}
+        <svg class="news-banner__sparkle" viewBox="0 0 16 16" aria-hidden="true" focusable="false"
+          ><path
+            d="M8 0c.6 4.2 3.2 6.8 8 8-4.8 1.2-7.4 3.8-8 8-.6-4.2-3.2-6.8-8-8 4.8-1.2 7.4-3.8 8-8z"
+            fill="currentColor"></path></svg
+        >
+      </span>
+    </p>
+  </div>
+  {
+    href && (
+      <a class="news-banner__cta" href={href}>
+        <span class="news-banner__cta-label">{ctaLabel}</span>
+      </a>
+    )
+  }
+</aside>

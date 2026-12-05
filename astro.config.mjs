@@ -34,7 +34,9 @@ if (!env.SANITY_API_READ_TOKEN) {
 export default defineConfig({
   site: 'https://somibcn.org',
   output: 'server',
-  adapter: netlify(),
+  adapter: netlify({
+    devFeatures: { edgeFunctions: false, images: true, environmentVariables: false },
+  }),
   i18n: {
     defaultLocale: 'ca',
     locales: ['ca', 'es', 'en'],
@@ -51,7 +53,11 @@ export default defineConfig({
       stega: { studioUrl: '/admin' },
     }),
     react(),
-    sitemap(),
+    // The Studio at /admin is not a page for search engines.
+    sitemap({
+      filter: (page) => !new URL(page).pathname.startsWith('/admin'),
+      i18n: { defaultLocale: 'ca', locales: { ca: 'ca', es: 'es', en: 'en' } },
+    }),
   ],
   vite: {
     plugins: [tailwindcss()],

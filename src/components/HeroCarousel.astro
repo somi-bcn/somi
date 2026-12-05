@@ -1,0 +1,122 @@
+---
+import type { Locale } from '../lib/sanity/locale';
+import { pickLocale } from '../lib/sanity/locale';
+import { imageSources } from '../lib/sanity/image';
+import type { Picture } from '../lib/sanity/queries';
+
+interface Props {
+  pictures: Picture[];
+  locale: Locale;
+}
+
+const { pictures, locale } = Astro.props;
+
+const slides = pictures.flatMap((picture) => {
+  const sources = imageSources(picture.url, picture.width);
+  return sources ? [{ ...picture, ...sources, alt: pickLocale(picture.alt, locale) }] : [];
+});
+
+const labels = {
+  ca: { region: 'Imatges de Somi', pause: 'Atura les imatges' },
+  es: { region: 'Imágenes de Somi', pause: 'Detén las imágenes' },
+  en: { region: 'Pictures of Somi', pause: 'Pause the pictures' },
+}[locale];
+
+// Each picture is a small 4:3 tile, at most ~16rem wide.
+const sizes = '(min-width: 768px) 16rem, 45vw';
+---
+
+{
+  slides.length > 0 && (
+    <div class="hero-strip" role="region" aria-roledescription="carousel" aria-label={labels.region}>
+      <div class="hero-strip__viewport">
+        <ul class="hero-strip__track">
+          {slides.map((slide) => (
+            <li class="hero-strip__item">
+              <img
+                src={slide.src}
+                srcset={slide.srcset}
+                sizes={sizes}
+                width={slide.width ?? undefined}
+                height={slide.height ?? undefined}
+                alt={slide.alt}
+                loading="eager"
+                decoding="async"
+              />
+            </li>
+          ))}
+        </ul>
+      </div>
+      <button type="button" class="hero-strip__pause" aria-pressed="false" aria-label={labels.pause}>
+        <span aria-hidden="true" />
+      </button>
+    </div>
+  )
+}
+
+<script>
+  // Continuous carousel: the pictures drift right to left in an endless loop.
+  // The track holds the pictures repeated until one "set" is at least as wide
+  // as the strip, then that set twice; CSS moves it by half its width
+  // (--drift-distance), so the loop is seamless whatever the number of
+  // pictures. Copies are hidden from screen readers. Speed is constant
+  // (~40 px/s). Pauses on hover, keyboard focus and with the button
+  // (WCAG 2.2.2). Under reduced motion nothing is cloned or moved; the
+  // strip can be scrolled by hand instead.
+  const SPEED = 40; // px per second
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  document.querySelectorAll<HTMLElement>('.hero-strip').forEach((strip) => {
+    const track = strip.querySelector<HTMLElement>('.hero-strip__track');
+    const pause = strip.querySelector<HTMLButtonElement>('.hero-strip__pause');
+    if (!track || !pause) return;
+    const originals = [...track.children] as HTMLElement[];
+
+    const build = () => {
+      track.querySelectorAll('[data-clone]').forEach((el) => el.remove());
+      strip.removeAttribute('data-drifting');
+      if (reduceMotion.matches) {
+        pause.hidden = true;
+        return;
+      }
+      // Width including each tile's right margin, so the loop is exact.
+      const setWidth = originals.reduce(
+        (w, el) => w + el.getBoundingClientRect().width + parseFloat(getComputedStyle(el).marginInlineEnd),
+        0
+      );
+      if (setWidth === 0) return;
+      const copies = Math.max(1, Math.ceil(strip.clientWidth / setWidth));
+      // Fill the first set, then repeat the whole set once more.
+      for (let i = 1; i < copies * 2; i += 1) {
+        originals.forEach((el) => {
+          const clone = el.cloneNode(true) as HTMLElement;
+          clone.dataset.clone = '';
+          clone.setAttribute('aria-hidden', 'true');
+          clone.querySelector('img')?.setAttribute('alt', '');
+          track.append(clone);
+        });
+      }
+      const distance = setWidth * copies;
+      track.style.setProperty('--drift-distance', `${-distance}px`);
+      track.style.setProperty('--drift-duration', `${distance / SPEED}s`);
+      strip.setAttribute('data-drifting', '');
+      pause.hidden = false;
+    };
+
+    // Build once the first picture has a size, and again when the strip's
+    // width changes (rotation, resize).
+    let lastWidth = 0;
+    new ResizeObserver(() => {
+      if (strip.clientWidth === lastWidth) return;
+      lastWidth = strip.clientWidth;
+      build();
+    }).observe(strip);
+    reduceMotion.addEventListener('change', build);
+
+    pause.addEventListener('click', () => {
+      const paused = pause.getAttribute('aria-pressed') !== 'true';
+      pause.setAttribute('aria-pressed', String(paused));
+      strip.toggleAttribute('data-paused', paused);
+    });
+  });
+</script>

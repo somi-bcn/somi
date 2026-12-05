@@ -13,8 +13,8 @@ Read `AGENTS.md` at the repo root first; it holds the toolchain rules and conven
 
 ## Decisions locked
 
-- Single scrolling page. `Home / Ethos / Activities / Join / Artistic Residency / About` are anchor sections, not routes.
-- A repeatable `event` collection alongside the page content, driven by the brand manual's "Cartelera semanal". This is the owner's actual recurring task.
+- Single scrolling page. `Hero / News / Upcoming events / The space / Agenda / Ethos / About / Join`, then a footer, are anchor sections, not routes.
+- Events are inline item lists inside the Upcoming events and Agenda sections, not a separate document collection, so the owner edits them in place on the home page. Driven by the brand manual's "Cartelera semanal". This is the owner's actual recurring task.
 - Trilingual: `ca` default (unprefixed at `/`), `es` at `/es`, `en` at `/en`. Astro i18n with `prefixDefaultLocale: false`.
 - Netlify, `output: 'server'` with `@astrojs/netlify`, required for draft-mode preview cookies.
 - Sanity Studio embedded at `/admin`. Content lives in Sanity, never in git.
@@ -43,11 +43,25 @@ Dev:
 
 ## Content model
 
-- `homePage` singleton — one `object` field per scroll section (`hero`, `ethos`, `activities`, `join`, `residency`, `about`), each rendered as a collapsible card, expanded by default. Section fields vary: `hero` has `tagline`, `heading`, and `lede`; `activities` and `join` have `heading`, `body`, and `cta`; all others have `heading` and `body`. All copy is `internationalizedArrayString` or `internationalizedArrayText`. GROQ shape: `homePage{ hero{tagline,heading,lede}, ethos{heading,body}, activities{heading,body,cta}, join{heading,body,cta}, residency{heading,body}, about{heading,body} }`.
-- `event` document, repeatable — mixed translation: title and description internationalized, date/time/price/facilitator plain. Not queried or rendered yet; editable in Studio.
-- `siteSettings` singleton — address, social links, per-section SEO metadata
+- `homePage` singleton — one `object` field per section, in page order: `hero`, `news`, `upcomingEvents`, `space`, `agenda`, `ethos`, `about`, `join`, `footer`. Each is a collapsible card, collapsed by default.
+  - `hero`: `heading`, `subtitle`, `lede`, `pictures`, `backgroundColor`, `textColor`. The subtitle replaced the old `tagline`.
+  - `news`: a low banner right under the hero, not a section, and not in the menu. `active` (boolean), `body` (one line, scrolls right to left), `ctaLabel`, `ctaTarget` (a section anchor id from a fixed list), `backgroundColor`, `textColor` (default ink on yellow). Shown only when active and the body is filled; the button only when its target section is on the page. Rendered by `NewsBanner.astro`, with a pause button and a static fallback under reduced motion (WCAG 2.2.2).
+  - Text sections (`space`, `ethos`, `about`, `join`): `heading`, `subtitle`, `body`, `pictures`, `layout` (`normal` = text left, pictures right; `reversed` = the opposite), `backgroundColor`, `textColor` (`default` / `black` = ink / `white` = chalk). `join` adds `cta`. Rendered by `ContentSection.astro`.
+  - List sections (`upcomingEvents`, `agenda`): `heading`, `subtitle`, `items[]` (`eventItem`: `title`, `date`, `description`, `price`), `backgroundColor`, `textColor`; no body, pictures or layout. Rendered by `EventsSection.astro`.
+  - A section after the hero is not rendered, and has no menu link, until its heading is filled.
+  - `footer`: `links`, one plain `text` field of markdown links, `[Label](address)` one per line. `src/lib/footerLinks.ts` parses it and is shared with the Studio validation; only http(s), mailto, tel, `/` and `#` addresses become links, and anything else renders as plain text.
+  - Shared object types live in `schemaTypes/objects/`: `picture` (image with hotspot and translated `alt`) and `eventItem`.
+  - The Studio language filter uses the internationalized-array plugin's built-in `languageFilter` integration (not a separate `languageFilter()` plugin call). Page-level strings that are not content (menu labels, news label, fallback alt text, preview link) are inline `{ ca, es, en }` maps in the components, and the page emits `hreflang` alternates for all three locales plus `x-default`.
+  - All copy is `internationalizedArrayString` or `internationalizedArrayText`, including alt text and price; the site falls back to Catalan when a locale is empty. `backgroundColor` is a hex code string validated and normalised by `src/lib/color.ts`, shared by Studio and page. `layout`, `backgroundColor`, dates and URLs are passed through `stegaClean` before use, because preview-mode stega characters would otherwise break CSS and attributes.
+  - The query lives in `src/lib/sanity/queries.ts`. Images are fetched as `asset->url` plus dimensions; `src/lib/sanity/image.ts` builds CDN `srcset`s, so `@sanity/image-url` is not a dependency.
+  - Removed in the December 2026 restructure: `activities`, `residency`, `hero.tagline`, and the standalone `event` document type. Their old copy is still stored in the dataset, where the Studio flags it as unknown fields.
+- `siteSettings` singleton, two groups:
+  - *Search & sharing*: `seoTitle` (warns past 60 characters), `seoDescription` (warns past 160), `shareImage` (a `picture`, cropped to 1200 × 630). All translated.
+  - *Place & contact*: `address`, `email`, `instagram`, used in the structured data.
+- SEO (`src/lib/seo.ts`, `src/components/Seo.astro`): per-locale `<title>` and meta description, canonical URL and `hreflang` alternates (trailing slash, as in the sitemap), Open Graph and Twitter card tags, and JSON-LD: Somi as an `EventVenue` plus one `Event` per upcoming event that is not past. Empty Site Settings fields fall back to the hero: title `{heading} | Somi`, description from the lede clipped to 160 characters, image from the first hero picture. Preview pages get `noindex`. The sitemap excludes `/admin` and lists the language alternates; `public/robots.txt` disallows `/admin` and `/api/` and points to the sitemap.
+- Hero `lede`: at most 800 characters (Studio error past that). Under about 250 it fits the first screen of a phone with the news banner.
 
-`structure/index.ts` has a `StructureResolver` that surfaces event creation as a top-level action rather than burying it under a page tree.
+`structure/index.ts` has a `StructureResolver` listing the two singletons, Home Page and Site Settings.
 
 ## Starting copy
 
@@ -176,9 +190,9 @@ export const locales = [
 with `defaultLanguages: ['ca']` and `fieldTypes: ['string', 'text']`.
 
 - `schemaTypes/documents/homePage.ts` — singleton with a field group per scroll section
-- `schemaTypes/documents/event.ts` — repeatable, mixed translated and plain fields
+- `schemaTypes/objects/` — shared `picture` and `eventItem` types
 - `schemaTypes/documents/siteSettings.ts` — singleton
-- `structure/index.ts` — `StructureResolver` listing the homepage singleton, site settings, and an events list with creation as a prominent action
+- `structure/index.ts` — `StructureResolver` listing the homepage singleton and site settings
 
 ### Phase 7 — Astro wiring — DONE
 

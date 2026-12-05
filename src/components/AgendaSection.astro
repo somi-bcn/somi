@@ -1,0 +1,69 @@
+---
+/* The weekly agenda: seven columns, Monday to Sunday, each listing the
+ * activities on that day as small cards. On narrow screens the days stack
+ * and only days with activities show. See "Weekly agenda" in global.css. */
+import { stegaClean } from '@sanity/client/stega';
+
+import { normalizeHexColor, sectionStyle, textColorValue } from '../lib/color';
+import type { Locale } from '../lib/sanity/locale';
+import { pickLocale } from '../lib/sanity/locale';
+import type { AgendaSection, IntlArray } from '../lib/sanity/queries';
+import SectionFold from './SectionFold.astro';
+
+interface Props {
+  id: string;
+  section: AgendaSection;
+  locale: Locale;
+}
+
+const { id, section, locale } = Astro.props;
+
+const t = (field: IntlArray | undefined) => pickLocale(field, locale);
+
+const style = sectionStyle(
+  normalizeHexColor(stegaClean(section.backgroundColor)),
+  textColorValue(stegaClean(section.textColor))
+);
+
+const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const;
+// Day names from the browser's locale data: 1 January 2024 was a Monday.
+const dayName = (index: number) => {
+  const name = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(2024, 0, 1 + index))
+  );
+  return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
+};
+
+const items = section.items ?? [];
+const week = DAYS.map((day, index) => ({
+  day,
+  name: dayName(index),
+  // The Studio's order within a day is kept.
+  items: items.filter((item) => stegaClean(item.day) === day),
+}));
+---
+
+<SectionFold id={id} class="agenda-section" style={style} heading={t(section.heading)} subtitle={t(section.subtitle)}>
+  <ol class="agenda-week">
+    {
+      week.map(({ day, name, items: dayItems }) => (
+        <li class="agenda-week__day" data-day={day} data-empty={dayItems.length === 0 ? '' : undefined}>
+          <h3 class="agenda-week__name">{name}</h3>
+          {dayItems.length > 0 && (
+            <ul class="agenda-week__items">
+              {dayItems.map((item) => {
+                const description = t(item.description);
+                return (
+                  <li class="agenda-card">
+                    <p class="agenda-card__title">{t(item.title)}</p>
+                    {description && <p class="agenda-card__text whitespace-pre-line">{description}</p>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </li>
+      ))
+    }
+  </ol>
+</SectionFold>

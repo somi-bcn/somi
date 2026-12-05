@@ -37,7 +37,7 @@ const txt = (text) => intl('internationalizedArrayTextValue', text);
 
 // ─── Hero ────────────────────────────────────────────────────────────────────
 
-const heroTagline = `Connection · Community · Creativity`;
+const heroSubtitle = `Connection · Community · Creativity`;
 
 const heroHeading = `A space for radical tenderness in the heart of Raval`;
 
@@ -55,24 +55,12 @@ const ethosBody = [
   `Radical tenderness is a concept which has emerged from Mexico, first coined by the transfeminist activist Lia Garcia and then explored by Dani D'Emilia.`,
 ].join('\n\n');
 
-// ─── Activities ──────────────────────────────────────────────────────────────
-
-const activitiesBody = [
-  `At SOMI we believe that there are many ways of getting out of our heads and start connecting with others. We can host a variety of activities from workshops, talks, screenings, exhibitions to concerts and therapies.`,
-  `We welcome proposals from anyone whether you are an individual, collective, organization, or independent initiative who has a project aligned with our ethos and wants to collaborate, showcase, or program with us.`,
-  `The rates depend on the type of activity, please contact us for more information.`,
-].join('\n\n');
-
 // ─── Join ─────────────────────────────────────────────────────────────────────
 
 const joinBody = [
   `SOMI is not only a community space, but also an association and a living lab. We are establishing a membership subscription which will allow members to get involved however they would like. By joining, members may participate in shaping the project, help develop the program and access benefits like the co-working space.`,
   `Whether you have a project you'd like to propose, or you want to help shape the direction of SOMI we would love to hear from you!`,
 ].join('\n\n');
-
-// ─── Residency ───────────────────────────────────────────────────────────────
-
-const residencyBody = `During the off season or when there are no events programmed, SOMI is available as an artistic residency for creators, explorers, weavers who would like to find a little oasis in the heart of Barcelona.`;
 
 // ─── About ───────────────────────────────────────────────────────────────────
 
@@ -83,12 +71,14 @@ const aboutBody = [
 ].join('\n\n');
 
 // ─── Document ────────────────────────────────────────────────────────────────
+// News, Upcoming events, The space, Agenda and Footer start empty: a section
+// stays hidden on the site until it has a heading.
 
 const doc = {
   _id: 'homePage',
   _type: 'homePage',
   hero: {
-    tagline: str(heroTagline),
+    subtitle: str(heroSubtitle),
     heading: str(heroHeading),
     lede: txt(heroLede),
   },
@@ -96,18 +86,10 @@ const doc = {
     heading: str('Ethos'),
     body: txt(ethosBody),
   },
-  activities: {
-    heading: str('Activities'),
-    body: txt(activitiesBody),
-  },
   join: {
     heading: str('Join'),
     body: txt(joinBody),
     cta: str('Enquire'),
-  },
-  residency: {
-    heading: str('Artistic Residency'),
-    body: txt(residencyBody),
   },
   about: {
     heading: str('About'),

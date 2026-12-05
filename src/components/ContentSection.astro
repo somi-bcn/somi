@@ -1,0 +1,59 @@
+---
+import { stegaClean } from '@sanity/client/stega';
+
+import { normalizeHexColor, sectionStyle, textColorValue } from '../lib/color';
+import type { Locale } from '../lib/sanity/locale';
+import { pickLocale } from '../lib/sanity/locale';
+import type { ContentSection, IntlArray } from '../lib/sanity/queries';
+import Pictures from './Pictures.astro';
+import ReadMore from './ReadMore.astro';
+import SectionFold from './SectionFold.astro';
+
+interface Props {
+  id: string;
+  section: ContentSection;
+  locale: Locale;
+}
+
+const { id, section, locale } = Astro.props;
+
+const t = (field: IntlArray | undefined) => pickLocale(field, locale);
+
+// Layout and colours drive markup and CSS, not visible text, so strip the
+// stega characters preview mode appends to every string.
+const layout = stegaClean(section.layout) === 'reversed' ? 'reversed' : 'normal';
+const style = sectionStyle(
+  normalizeHexColor(stegaClean(section.backgroundColor)),
+  textColorValue(stegaClean(section.textColor))
+);
+// Only pictures with an uploaded file: an empty picture slot would otherwise
+// reserve a column and push the text aside.
+const pictures = (section.pictures ?? []).filter((picture) => stegaClean(picture.url));
+
+const subtitle = t(section.subtitle);
+const body = t(section.body);
+const cta = t(section.cta);
+---
+
+<SectionFold
+  id={id}
+  class="content-section"
+  data-layout={layout}
+  style={style}
+  heading={t(section.heading)}
+  subtitle={subtitle}
+>
+  <div class="content-section__grid" data-has-pictures={pictures.length > 0 ? '' : undefined}>
+    <div class="content-section__text">
+      {body && <ReadMore text={body} locale={locale} />}
+      {cta && <p data-cta>{cta}</p>}
+    </div>
+    {
+      pictures.length > 0 && (
+        <div class="content-section__pictures">
+          <Pictures pictures={pictures} locale={locale} sizes="(min-width: 768px) 50vw, 100vw" />
+        </div>
+      )
+    }
+  </div>
+</SectionFold>
