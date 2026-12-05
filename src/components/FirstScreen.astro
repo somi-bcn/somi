@@ -6,6 +6,7 @@ import type { Locale } from '../lib/sanity/locale';
 import { pickLocale } from '../lib/sanity/locale';
 import type { HomeContent, IntlArray } from '../lib/sanity/queries';
 import HeroCarousel from './HeroCarousel.astro';
+import Logo from './Logo.astro';
 import NewsBanner from './NewsBanner.astro';
 
 /* Hero and news banner share the first screen: the banner always sits at its
@@ -29,16 +30,21 @@ const heroStyle = sectionStyle(
 );
 const heroPictures = hero?.pictures ?? [];
 const heroSubtitle = t(hero?.subtitle);
+// Words between *asterisks* get the hand-drawn accent: split the heading
+// into plain and accented parts (odd indexes are the accented ones).
+const headingParts = (t(hero?.heading) ?? '').split(/\*([^*]+)\*/);
 const showNews = Boolean(news?.active && t(news.body));
 ---
 
 <div class="first-screen">
   <section id="hero" class="hero" style={heroStyle}>
+    <div class="hero__mark hero__mark--upright" aria-hidden="true"><Logo vertical /></div>
+    <div class="hero__mark hero__mark--wide" aria-hidden="true"><Logo /></div>
     <div class="page-wrap hero__inner">
       <div class="hero__text">
         <hgroup class="hero__heading">
           {heroSubtitle && <p class="hero__subtitle">{heroSubtitle}</p>}
-          <h1>{t(hero?.heading)}</h1>
+          <h1>{headingParts.map((part, i) => (i % 2 === 1 ? <em class="hero__accent">{part}</em> : part))}</h1>
         </hgroup>
         <p class="hero__lede whitespace-pre-line">{t(hero?.lede)}</p>
       </div>

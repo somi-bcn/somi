@@ -14,12 +14,14 @@ import Logo from './Logo.astro';
 
 interface Props {
   footer: HomeContent['footer'];
+  /** The venue's address from Site Settings, used when the footer has none. */
+  address?: string | null;
   locale: Locale;
   /** Sections on the page, for the "On this page" column. */
   sections: { id: string; label: string | null }[];
 }
 
-const { footer, locale, sections } = Astro.props;
+const { footer, address: venueAddress, locale, sections } = Astro.props;
 
 const labels = {
   ca: {
@@ -58,7 +60,7 @@ const style = sectionStyle(
 );
 
 const description = pickLocale(footer?.description, locale);
-const address = footer?.address?.trim();
+const address = footer?.address?.trim() || venueAddress?.trim();
 const hours = pickLocale(footer?.hours, locale);
 // Parsed from clean text: preview stega would otherwise leak into the URLs.
 const contact = parseFooterLinks(stegaClean(footer?.contact));

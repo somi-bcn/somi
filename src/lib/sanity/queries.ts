@@ -25,7 +25,15 @@ export const homeContentQuery = groq`*[_type == "homePage"][0]{
   ethos{ ${content} },
   about{ ${content} },
   join{ ${content}, cta },
-  footer{ description, address, hours, contact, links, backgroundColor, textColor }
+  footer{ description, address, hours, contact, links, backgroundColor, textColor },
+  "settings": *[_id == "siteSettings"][0]{
+    seoTitle,
+    seoDescription,
+    shareImage{ alt, "url": asset->url, "width": asset->metadata.dimensions.width, "height": asset->metadata.dimensions.height },
+    address,
+    email,
+    instagram
+  }
 }`;
 
 export interface Picture {
@@ -90,6 +98,16 @@ export interface EventsSection {
   textColor: string | null;
 }
 
+/** The Site Settings singleton: search and sharing metadata, place and contact. */
+export interface SiteSettings {
+  seoTitle: IntlArray;
+  seoDescription: IntlArray;
+  shareImage: Omit<Picture, '_key'> | null;
+  address: string | null;
+  email: string | null;
+  instagram: string | null;
+}
+
 export interface HomeContent {
   hero: {
     heading: IntlArray;
@@ -117,4 +135,5 @@ export interface HomeContent {
     backgroundColor: string | null;
     textColor: string | null;
   } | null;
+  settings: SiteSettings | null;
 }

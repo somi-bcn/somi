@@ -55,7 +55,11 @@ Dev:
   - All copy is `internationalizedArrayString` or `internationalizedArrayText`, including alt text and price; the site falls back to Catalan when a locale is empty. `backgroundColor` is a hex code string validated and normalised by `src/lib/color.ts`, shared by Studio and page. `layout`, `backgroundColor`, dates and URLs are passed through `stegaClean` before use, because preview-mode stega characters would otherwise break CSS and attributes.
   - The query lives in `src/lib/sanity/queries.ts`. Images are fetched as `asset->url` plus dimensions; `src/lib/sanity/image.ts` builds CDN `srcset`s, so `@sanity/image-url` is not a dependency.
   - Removed in the December 2026 restructure: `activities`, `residency`, `hero.tagline`, and the standalone `event` document type. Their old copy is still stored in the dataset, where the Studio flags it as unknown fields.
-- `siteSettings` singleton — address, social links, per-section SEO metadata
+- `siteSettings` singleton, two groups:
+  - *Search & sharing*: `seoTitle` (warns past 60 characters), `seoDescription` (warns past 160), `shareImage` (a `picture`, cropped to 1200 × 630). All translated.
+  - *Place & contact*: `address`, `email`, `instagram`, used in the structured data.
+- SEO (`src/lib/seo.ts`, `src/components/Seo.astro`): per-locale `<title>` and meta description, canonical URL and `hreflang` alternates (trailing slash, as in the sitemap), Open Graph and Twitter card tags, and JSON-LD: Somi as an `EventVenue` plus one `Event` per upcoming event that is not past. Empty Site Settings fields fall back to the hero: title `{heading} | Somi`, description from the lede clipped to 160 characters, image from the first hero picture. Preview pages get `noindex`. The sitemap excludes `/admin` and lists the language alternates; `public/robots.txt` disallows `/admin` and `/api/` and points to the sitemap.
+- Hero `lede`: at most 800 characters (Studio error past that). Under about 250 it fits the first screen of a phone with the news banner.
 
 `structure/index.ts` has a `StructureResolver` listing the two singletons, Home Page and Site Settings.
 

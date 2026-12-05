@@ -1,0 +1,49 @@
+---
+/* Head tags for search engines and link previews: title, description,
+ * canonical and language alternates, Open Graph and Twitter cards, JSON-LD.
+ * Values come from Site Settings, falling back to the hero (src/lib/seo.ts).
+ * Preview pages are kept out of search results. */
+import type { Locale } from '../lib/sanity/locale';
+import { locales } from '../lib/sanity/locale';
+import type { HomeContent } from '../lib/sanity/queries';
+import { canonicalPath, pageSeo } from '../lib/seo';
+
+interface Props {
+  content: HomeContent | null;
+  locale: Locale;
+  preview: boolean;
+}
+
+const { content, locale, preview } = Astro.props;
+const site = Astro.site ?? new URL(Astro.url.origin);
+const seo = pageSeo(content, locale, site);
+---
+
+<title>{seo.title}</title>
+<meta name="description" content={seo.description} />
+{preview && <meta name="robots" content="noindex, nofollow" />}
+<link rel="canonical" href={seo.canonical} />
+{locales.map((l) => <link rel="alternate" hreflang={l} href={new URL(canonicalPath(l), site).href} />)}
+<link rel="alternate" hreflang="x-default" href={new URL(canonicalPath('ca'), site).href} />
+<meta name="theme-color" content="#efe3de" />
+
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Somi" />
+<meta property="og:title" content={seo.title} />
+<meta property="og:description" content={seo.description} />
+<meta property="og:url" content={seo.canonical} />
+<meta property="og:locale" content={seo.ogLocale} />
+{seo.ogLocaleAlternates.map((l) => <meta property="og:locale:alternate" content={l} />)}
+{
+  seo.image && (
+    <>
+      <meta property="og:image" content={seo.image.url} />
+      <meta property="og:image:width" content={String(seo.image.width)} />
+      <meta property="og:image:height" content={String(seo.image.height)} />
+      {seo.image.alt && <meta property="og:image:alt" content={seo.image.alt} />}
+    </>
+  )
+}
+<meta name="twitter:card" content={seo.image ? 'summary_large_image' : 'summary'} />
+
+<script is:inline type="application/ld+json" set:html={seo.jsonLd} />

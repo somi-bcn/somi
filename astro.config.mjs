@@ -53,7 +53,11 @@ export default defineConfig({
       stega: { studioUrl: '/admin' },
     }),
     react(),
-    sitemap(),
+    // The Studio at /admin is not a page for search engines.
+    sitemap({
+      filter: (page) => !new URL(page).pathname.startsWith('/admin'),
+      i18n: { defaultLocale: 'ca', locales: { ca: 'ca', es: 'es', en: 'en' } },
+    }),
   ],
   vite: {
     plugins: [tailwindcss()],

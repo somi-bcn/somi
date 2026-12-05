@@ -29,22 +29,24 @@ const sizes = '(min-width: 768px) 16rem, 45vw';
 {
   slides.length > 0 && (
     <div class="hero-strip" role="region" aria-roledescription="carousel" aria-label={labels.region}>
-      <ul class="hero-strip__track">
-        {slides.map((slide) => (
-          <li class="hero-strip__item">
-            <img
-              src={slide.src}
-              srcset={slide.srcset}
-              sizes={sizes}
-              width={slide.width ?? undefined}
-              height={slide.height ?? undefined}
-              alt={slide.alt}
-              loading="eager"
-              decoding="async"
-            />
-          </li>
-        ))}
-      </ul>
+      <div class="hero-strip__viewport">
+        <ul class="hero-strip__track">
+          {slides.map((slide) => (
+            <li class="hero-strip__item">
+              <img
+                src={slide.src}
+                srcset={slide.srcset}
+                sizes={sizes}
+                width={slide.width ?? undefined}
+                height={slide.height ?? undefined}
+                alt={slide.alt}
+                loading="eager"
+                decoding="async"
+              />
+            </li>
+          ))}
+        </ul>
+      </div>
       <button type="button" class="hero-strip__pause" aria-pressed="false" aria-label={labels.pause}>
         <span aria-hidden="true" />
       </button>

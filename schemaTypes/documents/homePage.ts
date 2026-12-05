@@ -171,8 +171,9 @@ const linksValid = (value: string | undefined) => {
     : `These addresses are not valid: ${bad.join(', ')}. Use https://…, mailto:… or tel:….`;
 };
 
-/** Longest hero lede that still fits the first screen of a small phone. */
-const HERO_LEDE_MAX = 250;
+/** Longest hero lede. Past ~250 characters it no longer fits the first
+ *  screen of a small phone with the news banner; the page then scrolls. */
+const HERO_LEDE_MAX = 800;
 
 // ─── Document ────────────────────────────────────────────────────────────────
 
@@ -183,26 +184,26 @@ export const homePage = defineType({
   type: 'document',
   fields: [
     section('hero', 'Hero', [
-      heading(),
+      heading(
+        'Put *asterisks* around a few words to show them in pink hand-drawn letters, e.g. Un espai per a la *tendresa radical* al Raval.'
+      ),
       subtitle(),
       defineField({
         name: 'lede',
         title: 'Lede',
-        description: `A short intro of 2–3 sentences, at most ${HERO_LEDE_MAX} characters, so the hero and the news banner fit on the first screen of a phone.`,
+        description: `An intro of a few sentences, at most ${HERO_LEDE_MAX} characters. Under about 250 characters, the hero and the news banner fit on the first screen of a phone.`,
         type: 'internationalizedArrayText',
         validation: (r) =>
-          r
-            .custom((value) => {
-              const long = Array.isArray(value)
-                ? (value as { language?: string; value?: string }[]).filter(
-                    (e) => (e.value?.trim().length ?? 0) > HERO_LEDE_MAX
-                  )
-                : [];
-              return long.length === 0
-                ? true
-                : `Too long for the first screen in: ${long.map((e) => e.language).join(', ')}. Keep it under ${HERO_LEDE_MAX} characters.`;
-            })
-            .warning(),
+          r.custom((value) => {
+            const long = Array.isArray(value)
+              ? (value as { language?: string; value?: string }[]).filter(
+                  (e) => (e.value?.trim().length ?? 0) > HERO_LEDE_MAX
+                )
+              : [];
+            return long.length === 0
+              ? true
+              : `Too long in: ${long.map((e) => e.language).join(', ')}. Keep it under ${HERO_LEDE_MAX} characters.`;
+          }),
       }),
       pictures(),
       backgroundColor(),
@@ -225,7 +226,8 @@ export const homePage = defineType({
       defineField({
         name: 'address',
         title: 'Address',
-        description: 'One line per row, e.g. street, postcode and city.',
+        description:
+          'One line per row, e.g. street, postcode and city. Leave empty to use the address in Site Settings.',
         type: 'text',
         rows: 3,
       }),

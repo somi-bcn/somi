@@ -3,7 +3,7 @@ import { VisualEditing } from '@sanity/astro/visual-editing';
 
 import '../styles/global.css';
 import type { Locale } from '../lib/sanity/locale';
-import { localePath, locales, pickLocale } from '../lib/sanity/locale';
+import { pickLocale } from '../lib/sanity/locale';
 import type { IntlArray } from '../lib/sanity/queries';
 import { isPreview } from '../lib/sanity/preview';
 import { getHomeContent } from '../lib/sanity/getHomeContent';
@@ -13,6 +13,7 @@ import EventsSection from './EventsSection.astro';
 import Logo from './Logo.astro';
 import FirstScreen from './FirstScreen.astro';
 import Footer from './Footer.astro';
+import Seo from './Seo.astro';
 
 interface Props {
   locale: Locale;
@@ -51,9 +52,7 @@ const sectionIds = sections.map(({ id }) => id);
     <link rel="icon" href="/favicon.ico" />
     <link rel="preload" as="font" type="font/woff2" href="/fonts/lexend-latin.woff2" crossorigin />
     <meta name="generator" content={Astro.generator} />
-    <title>Somi</title>
-    {locales.map((l) => <link rel="alternate" hreflang={l} href={new URL(localePath(l), Astro.site).href} />)}
-    <link rel="alternate" hreflang="x-default" href={new URL('/', Astro.site).href} />
+    <Seo content={content} locale={locale} preview={preview} />
   </head>
   <body>
     <header class="site-nav">
@@ -153,6 +152,7 @@ const sectionIds = sections.map(({ id }) => id);
 
     <Footer
       footer={content?.footer ?? null}
+      address={content?.settings?.address ?? null}
       locale={locale}
       sections={sections.map(({ id, section }) => ({ id, label: t(section?.heading) }))}
     />

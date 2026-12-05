@@ -611,12 +611,74 @@ body {
   }
 
   .hero {
+    position: relative;
+    isolation: isolate;
     flex: 1;
     display: flex;
     width: 100%;
     overflow: hidden;
     background-color: var(--color-red);
     color: var(--color-chalk);
+  }
+
+  /* The Somi wordmark, outlined only, behind the hero. Fine strokes (2px
+   * whatever the size) in the text colour, under the content, so it adds
+   * texture without getting in the way of reading.
+   *   Phones: upright along the right side (reading bottom to top), partly
+   *   off the right edge, 30%.
+   *   From 768px: lying across the whole hero, centred, a little wider than
+   *   the page so it runs off both sides, 22% (it sits behind the H1). */
+  .hero__mark {
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .hero__mark svg {
+    display: block;
+    fill: none;
+    stroke: currentColor;
+  }
+
+  .hero__mark path {
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .hero__mark--upright {
+    top: -3%;
+    right: -22%;
+    height: 80%;
+    opacity: 0.3;
+  }
+
+  .hero__mark--upright svg {
+    width: auto;
+    height: 100%;
+  }
+
+  .hero__mark--wide {
+    display: none;
+    top: 50%;
+    left: 50%;
+    width: 112%;
+    transform: translate(-50%, -50%);
+    opacity: 0.22;
+  }
+
+  .hero__mark--wide svg {
+    width: 100%;
+    height: auto;
+  }
+
+  @media (min-width: 768px) {
+    .hero__mark--upright {
+      display: none;
+    }
+
+    .hero__mark--wide {
+      display: block;
+    }
   }
 
   .hero__inner {
@@ -648,6 +710,20 @@ body {
     text-wrap: pretty;
   }
 
+  /* Words between *asterisks* in the hero heading: the NEWS sticker's
+   * lettering (Lexend, uppercase, tracked out) in the banner's yellow, which
+   * ties the hero to the banner below it. Yellow on the red hero is 4.08 : 1:
+   * AA for large text, short of AAA; the H1 is always large and bold.
+   * 0.85em so the capitals sit at the height of the lowercase line. */
+  .hero__accent {
+    font-size: 0.85em;
+    font-style: normal;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-yellow);
+  }
+
   .hero__lede {
     width: min(70ch, 100%);
     font-size: var(--text-lede);
@@ -661,6 +737,28 @@ body {
     display: flex;
     min-width: 0;
     min-height: min(6rem, 18svh);
+  }
+
+  /* From 768px the strip is clamp(9rem, 27svh, 17rem) tall (144 → 272 px)
+   * and sits low in the hero: the height left over is shared equally above
+   * the text and between text and strip, so the strip stays close to the
+   * bottom while the text keeps some air above it. It still
+   * shrinks if the text needs the room, so the banner stays on the first
+   * screen. Phones keep the strip filling the space left. */
+  @media (min-width: 768px) {
+    .first-screen {
+      --hero-pad: clamp(1.5rem, 6svh, 5rem);
+      --hero-gap: clamp(1.5rem, 7svh, 4.5rem);
+    }
+
+    .hero__text,
+    .hero__media {
+      margin-top: auto;
+    }
+
+    .hero__media {
+      flex: 0 1 clamp(9rem, 27svh, 17rem);
+    }
   }
 
   .hero__illustration {
@@ -681,11 +779,21 @@ body {
    * Pauses on hover, keyboard focus and with the pause button (chalk on
    * olive, 28px target; WCAG 2.2.2 and 2.5.8). Reduced motion: no drift, no
    * copies, and the row can be scrolled by hand.
+   *
+   * The strip keeps to the text column, cut cleanly at its edges. One look
+   * for all pictures: a light warm filter (less saturation, a touch of
+   * sepia and contrast) that drops on hover.
  *
    * ────────────────────────────────────────────────────────────────────── */
 
   .hero-strip {
     position: relative;
+    flex: 1;
+    display: flex;
+    min-width: 0;
+  }
+
+  .hero-strip__viewport {
     flex: 1;
     display: flex;
     min-width: 0;
@@ -728,15 +836,21 @@ body {
     height: 100%;
     aspect-ratio: 4 / 3;
     margin-inline-end: 0.75rem;
-    overflow: hidden;
-    border-radius: 0.5rem;
-    background-color: rgb(17 14 12 / 0.2);
   }
 
   .hero-strip__item img {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
+    border-radius: 0.5rem;
+    background-color: rgb(17 14 12 / 0.2);
+    filter: saturate(0.8) sepia(0.14) contrast(1.06);
+    transition: filter 300ms ease;
+  }
+
+  .hero-strip__item:hover img {
+    filter: none;
   }
 
   .hero-strip__pause {
