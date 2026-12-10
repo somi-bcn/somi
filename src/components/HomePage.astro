@@ -145,7 +145,14 @@ const sectionIds = sections.map(({ id }) => id);
             ? entry.section && <EventsSection id={entry.id} section={entry.section} locale={locale} open />
             : entry.kind === 'agenda'
               ? entry.section && <AgendaSection id={entry.id} section={entry.section} locale={locale} />
-              : entry.section && <ContentSection id={entry.id} section={entry.section} locale={locale} />
+              : entry.section && (
+                  <ContentSection
+                    id={entry.id}
+                    section={entry.section}
+                    locale={locale}
+                    carousel={entry.id === 'space'}
+                  />
+                )
         )
       }
     </main>

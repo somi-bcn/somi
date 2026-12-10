@@ -34,7 +34,14 @@ const subtitle = () =>
     type: 'internationalizedArrayString',
   });
 
-const body = () => defineField({ name: 'body', title: 'Body', type: 'internationalizedArrayText' });
+const body = () =>
+  defineField({
+    name: 'body',
+    title: 'Body',
+    description:
+      'To explain a word on hover, write it between double asterisks followed by the explanation in brackets, e.g. **tendresa radical**(l’art de triar la cura per sobre de la violència).',
+    type: 'internationalizedArrayText',
+  });
 
 const pictures = () =>
   defineField({

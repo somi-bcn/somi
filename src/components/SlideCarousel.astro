@@ -1,0 +1,91 @@
+---
+import type { Locale } from '../lib/sanity/locale';
+import { pickLocale } from '../lib/sanity/locale';
+import { imageSources } from '../lib/sanity/image';
+import type { Picture } from '../lib/sanity/queries';
+
+interface Props {
+  pictures: Picture[];
+  locale: Locale;
+  /** `sizes` attribute: how wide one slide renders at each breakpoint. */
+  sizes: string;
+}
+
+/** One picture at a time: swipe or scroll sideways, or use the arrows.
+ *  Nothing moves on its own. */
+const { pictures, locale, sizes } = Astro.props;
+
+const slides = pictures.flatMap((picture) => {
+  const sources = imageSources(picture.url, picture.width);
+  return sources ? [{ ...picture, ...sources, alt: pickLocale(picture.alt, locale) }] : [];
+});
+
+const labels = {
+  ca: { region: 'Imatges', prev: 'Imatge anterior', next: 'Imatge següent', of: 'de' },
+  es: { region: 'Imágenes', prev: 'Imagen anterior', next: 'Imagen siguiente', of: 'de' },
+  en: { region: 'Pictures', prev: 'Previous picture', next: 'Next picture', of: 'of' },
+}[locale];
+---
+
+{
+  slides.length > 0 && (
+    <div class="slides" role="region" aria-roledescription="carousel" aria-label={labels.region}>
+      <ul class="slides__track">
+        {slides.map((slide, i) => (
+          <li class="slides__item" aria-label={`${i + 1} ${labels.of} ${slides.length}`}>
+            <img
+              src={slide.src}
+              srcset={slide.srcset}
+              sizes={sizes}
+              width={slide.width ?? undefined}
+              height={slide.height ?? undefined}
+              alt={slide.alt}
+              loading="lazy"
+              decoding="async"
+            />
+          </li>
+        ))}
+      </ul>
+      {slides.length > 1 && (
+        <div class="slides__controls">
+          <button type="button" class="slides__button" data-dir="-1" aria-label={labels.prev}>
+            <span aria-hidden="true">←</span>
+          </button>
+          <p class="slides__count" aria-live="polite">
+            <span data-current>1</span> / {slides.length}
+          </p>
+          <button type="button" class="slides__button" data-dir="1" aria-label={labels.next}>
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+<script>
+  document.querySelectorAll<HTMLElement>('.slides').forEach((carousel) => {
+    const track = carousel.querySelector<HTMLElement>('.slides__track');
+    const current = carousel.querySelector<HTMLElement>('[data-current]');
+    const [prev, next] = carousel.querySelectorAll<HTMLButtonElement>('.slides__button');
+    if (!track || !current || !prev || !next) return;
+    const count = track.children.length;
+
+    const index = () => Math.round(track.scrollLeft / track.clientWidth);
+    const update = () => {
+      const i = index();
+      current.textContent = String(i + 1);
+      prev.disabled = i === 0;
+      next.disabled = i === count - 1;
+    };
+
+    carousel.querySelectorAll<HTMLButtonElement>('.slides__button').forEach((button) => {
+      button.addEventListener('click', () => {
+        const to = Math.min(count - 1, Math.max(0, index() + Number(button.dataset.dir)));
+        track.scrollTo({ left: to * track.clientWidth });
+      });
+    });
+    track.addEventListener('scroll', update, { passive: true });
+    update();
+  });
+</script>
