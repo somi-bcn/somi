@@ -7,9 +7,12 @@ import type { Picture } from '../lib/sanity/queries';
 interface Props {
   pictures: Picture[];
   locale: Locale;
+  /** `strip`: the row of tiles in the desktop hero. `screen`: the phone
+   *  version, a screen of its own under the news banner, with big tiles. */
+  variant?: 'strip' | 'screen';
 }
 
-const { pictures, locale } = Astro.props;
+const { pictures, locale, variant = 'strip' } = Astro.props;
 
 const slides = pictures.flatMap((picture) => {
   const sources = imageSources(picture.url, picture.width);
@@ -22,13 +25,12 @@ const labels = {
   en: { region: 'Pictures of Somi', pause: 'Pause the pictures' },
 }[locale];
 
-// Each picture is a small 4:3 tile, at most ~16rem wide.
-const sizes = '(min-width: 768px) 16rem, 45vw';
+const sizes = variant === 'screen' ? 'calc(100vh * 4 / 3)' : '30rem';
 ---
 
 {
   slides.length > 0 && (
-    <div class="hero-strip" role="region" aria-roledescription="carousel" aria-label={labels.region}>
+    <div class="hero-strip" data-variant={variant} role="region" aria-roledescription="carousel" aria-label={labels.region}>
       <div class="hero-strip__viewport">
         <ul class="hero-strip__track">
           {slides.map((slide) => (
@@ -40,7 +42,7 @@ const sizes = '(min-width: 768px) 16rem, 45vw';
                 width={slide.width ?? undefined}
                 height={slide.height ?? undefined}
                 alt={slide.alt}
-                loading="eager"
+                loading="lazy"
                 decoding="async"
               />
             </li>
@@ -55,14 +57,6 @@ const sizes = '(min-width: 768px) 16rem, 45vw';
 }
 
 <script>
-  // Continuous carousel: the pictures drift right to left in an endless loop.
-  // The track holds the pictures repeated until one "set" is at least as wide
-  // as the strip, then that set twice; CSS moves it by half its width
-  // (--drift-distance), so the loop is seamless whatever the number of
-  // pictures. Copies are hidden from screen readers. Speed is constant
-  // (~40 px/s). Pauses on hover, keyboard focus and with the button
-  // (WCAG 2.2.2). Under reduced motion nothing is cloned or moved; the
-  // strip can be scrolled by hand instead.
   const SPEED = 40; // px per second
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 

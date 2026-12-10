@@ -8,14 +8,17 @@ import type { ContentSection, IntlArray } from '../lib/sanity/queries';
 import Pictures from './Pictures.astro';
 import ReadMore from './ReadMore.astro';
 import SectionFold from './SectionFold.astro';
+import SlideCarousel from './SlideCarousel.astro';
 
 interface Props {
   id: string;
   section: ContentSection;
   locale: Locale;
+  /** Show the pictures one at a time in a carousel instead of stacked. */
+  carousel?: boolean;
 }
 
-const { id, section, locale } = Astro.props;
+const { id, section, locale, carousel = false } = Astro.props;
 
 const t = (field: IntlArray | undefined) => pickLocale(field, locale);
 
@@ -43,7 +46,11 @@ const cta = t(section.cta);
   heading={t(section.heading)}
   subtitle={subtitle}
 >
-  <div class="content-section__grid" data-has-pictures={pictures.length > 0 ? '' : undefined}>
+  <div
+    class="content-section__grid"
+    data-has-pictures={pictures.length > 0 ? '' : undefined}
+    data-carousel={carousel && pictures.length > 0 ? '' : undefined}
+  >
     <div class="content-section__text">
       {body && <ReadMore text={body} locale={locale} />}
       {cta && <p data-cta>{cta}</p>}
@@ -51,7 +58,11 @@ const cta = t(section.cta);
     {
       pictures.length > 0 && (
         <div class="content-section__pictures">
-          <Pictures pictures={pictures} locale={locale} sizes="(min-width: 768px) 50vw, 100vw" />
+          {carousel ? (
+            <SlideCarousel pictures={pictures} locale={locale} sizes="(min-width: 768px) 50vw, 100vw" />
+          ) : (
+            <Pictures pictures={pictures} locale={locale} sizes="(min-width: 768px) 50vw, 100vw" />
+          )}
         </div>
       )
     }

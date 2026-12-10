@@ -10,7 +10,9 @@ import Logo from './Logo.astro';
 import NewsBanner from './NewsBanner.astro';
 
 /* Hero and news banner share the first screen: the banner always sits at its
- * bottom edge, visible without scrolling. See "First screen" in global.css. */
+ * bottom edge, visible without scrolling. See "First screen" in global.css.
+ * On phones the hero holds only text; its pictures follow the banner as a
+ * screen of their own, in the hero's colours. */
 
 interface Props {
   hero: HomeContent['hero'];
@@ -72,3 +74,11 @@ const showNews = Boolean(news?.active && t(news.body));
 
   {news && showNews && <NewsBanner news={news} locale={locale} sectionIds={sectionIds} />}
 </div>
+
+{
+  heroPictures.length > 0 && (
+    <div class="hero-screen" style={heroStyle}>
+      <HeroCarousel pictures={heroPictures} locale={locale} variant="screen" />
+    </div>
+  )
+}

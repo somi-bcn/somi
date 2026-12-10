@@ -2,19 +2,24 @@
 import { stegaClean } from '@sanity/client/stega';
 
 import type { Locale } from '../lib/sanity/locale';
+import { splitTerms, visibleWords } from '../lib/terms';
+import Term from './Term.astro';
 
 interface Props {
   text: string;
   locale: Locale;
 }
 
-/** Longer bodies fold. */
+/** Longer bodies fold. Words written **like this**(a definition) show the
+ *  definition in a tooltip (Term.astro). */
 const READ_MORE_WORDS = 100;
 
 const { text, locale } = Astro.props;
 
-const long = (stegaClean(text) ?? '').trim().split(/\s+/).length > READ_MORE_WORDS;
-const textId = `read-more-${Math.random().toString(36).slice(2, 10)}`;
+const long = visibleWords(stegaClean(text) ?? '') > READ_MORE_WORDS;
+const uid = Math.random().toString(36).slice(2, 10);
+const textId = `read-more-${uid}`;
+const parts = splitTerms(text).map((part, i) => ({ ...part, tipId: `term-${uid}-${i}` }));
 
 const labels = {
   ca: { more: 'Llegeix més', less: 'Llegeix menys' },
@@ -27,7 +32,7 @@ const labels = {
   long ? (
     <div class="read-more">
       <p id={textId} class="prose-col whitespace-pre-line read-more__text" data-collapsed>
-        {text}
+        {parts.map((part) => (part.definition ? <Term {...part} /> : part.text))}
       </p>
       <button
         type="button"
@@ -41,7 +46,9 @@ const labels = {
       </button>
     </div>
   ) : (
-    <p class="prose-col whitespace-pre-line">{text}</p>
+    <p class="prose-col whitespace-pre-line">
+      {parts.map((part) => (part.definition ? <Term {...part} /> : part.text))}
+    </p>
   )
 }
 

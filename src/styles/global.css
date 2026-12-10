@@ -581,12 +581,15 @@ body {
    * fallback.
  *
    * One column on every screen: subtitle label, H1 across the full width,
-   * lede, then the picture strip. No empty bands: padding, gaps, H1 and lede
-   * size all grow with the screen height, and the picture strip takes all
-   * the height left over (at least 6rem, or 18svh on short screens). Short screens shrink everything
-   * instead of pushing the banner down. That holds for a lede of up to ~250
-   * characters, the limit the Studio warns at. Longer content grows the
-   * hero, never cut off.
+   * lede, then (from 768px) the picture strip. No empty bands: padding,
+   * gaps, H1 and lede size all grow with the screen height. Short screens
+   * shrink everything instead of pushing the banner down. That holds for a
+   * lede of up to ~250 characters, the limit the Studio warns at. Longer
+   * content grows the hero, never cut off.
+   *
+   * Phones (under 768px): the hero holds only text, centred in the height,
+   * with a bigger H1 and lede. The pictures come after the news banner as a
+   * screen of their own (.hero-screen).
  *
    *   --hero-pad   vertical padding inside the hero: 16 → 80 px (6svh)
    *   --hero-gap   between text block and pictures: 16 → 48 px (4svh)
@@ -617,6 +620,7 @@ body {
     display: flex;
     width: 100%;
     overflow: hidden;
+    container-type: inline-size;
     background-color: var(--color-red);
     color: var(--color-chalk);
   }
@@ -730,21 +734,30 @@ body {
     line-height: 1.55;
   }
 
-  /* Takes all the height left in the hero. Basis 0 and an explicit
-   * min-height so the pictures' own size never stretches it. */
   .hero__media {
-    flex: 1 1 0;
-    display: flex;
-    min-width: 0;
-    min-height: min(6rem, 18svh);
+    display: none;
   }
 
-  /* From 768px the strip is clamp(9rem, 27svh, 17rem) tall (144 → 272 px)
-   * and sits low in the hero: the height left over is shared equally above
-   * the text and between text and strip, so the strip stays close to the
-   * bottom while the text keeps some air above it. It still
-   * shrinks if the text needs the room, so the banner stays on the first
-   * screen. Phones keep the strip filling the space left. */
+  /* Phones: text only, centred in the height, H1 28 → 48 px and lede
+   * 17 → 21 px (both capped by the screen height). */
+  @media (max-width: 767px) {
+    .first-screen {
+      --text-hero: clamp(1.75rem, min(1rem + 5vw, 7svh), 3rem);
+      --text-lede: clamp(1.0625rem, 0.5rem + 1.8svh, 1.3125rem);
+    }
+
+    .hero__inner {
+      justify-content: center;
+    }
+  }
+
+  /* From 768px the strip is clamp(11rem, 34svh, 22rem) tall (176 → 352 px),
+   * runs edge to edge across the whole screen, and sits low in the hero:
+   * the height left over is shared equally above the text and between text
+   * and strip, so the strip stays close to the bottom while the text keeps
+   * some air above it. It still shrinks if the text needs the room, so the
+   * banner stays on the first screen. Basis and an explicit min-height so
+   * the pictures' own size never stretches it. */
   @media (min-width: 768px) {
     .first-screen {
       --hero-pad: clamp(1.5rem, 6svh, 5rem);
@@ -757,8 +770,48 @@ body {
     }
 
     .hero__media {
-      flex: 0 1 clamp(9rem, 27svh, 17rem);
+      display: flex;
+      flex: 0 1 clamp(11rem, 34svh, 22rem);
+      min-width: 0;
+      min-height: min(6rem, 18svh);
+      /* Out to the hero's edges (the hero is the size container). */
+      margin-inline: calc(50% - 50cqw);
     }
+  }
+
+  /* ─── Phone picture screen ───────────────────────────────────────────────
+   *
+   * Under 768px the hero's pictures follow the news banner as a second
+   * screen in the hero's colours (red by default, Studio colour if set): one
+   * screen tall below the nav, the strip's tiles 85% of the screen wide and
+   * as tall as the screen allows, drifting like the desktop strip. Hidden
+   * from 768px, where the strip lives in the hero.
+   *
+   * ────────────────────────────────────────────────────────────────────── */
+
+  .hero-screen {
+    display: flex;
+    height: calc(100vh - var(--nav-height));
+    height: calc(100svh - var(--nav-height));
+    padding-block: clamp(1rem, 4svh, 2rem);
+    background-color: var(--color-red);
+    color: var(--color-chalk);
+  }
+
+  @media (min-width: 768px) {
+    .hero-screen {
+      display: none;
+    }
+  }
+
+  .hero-strip[data-variant='screen'] .hero-strip__item {
+    width: 85vw;
+    aspect-ratio: auto;
+  }
+
+  .hero-strip[data-variant='screen'] .hero-strip__pause {
+    right: 1rem;
+    bottom: 0.75rem;
   }
 
   .hero__illustration {
@@ -771,7 +824,8 @@ body {
   /* ─── Hero picture strip ─────────────────────────────────────────────────
  *
    * 4:3 tiles in a row under the lede (HeroCarousel.astro), as tall as the
-   * space left in the first screen (see .hero__media). A continuous
+   * space left in the first screen (see .hero__media); on phones, big tiles
+   * in a screen of their own (see .hero-screen). A continuous
    * carousel: the row drifts right to left in an endless loop at ~40 px/s.
    * The script repeats the pictures so the loop is seamless with any number
    * of them, and sets --drift-distance / --drift-duration. Tiles are spaced
@@ -780,7 +834,7 @@ body {
    * olive, 28px target; WCAG 2.2.2 and 2.5.8). Reduced motion: no drift, no
    * copies, and the row can be scrolled by hand.
    *
-   * The strip keeps to the text column, cut cleanly at its edges. One look
+   * The strip runs edge to edge across the screen. One look
    * for all pictures: a light warm filter (less saturation, a touch of
    * sepia and contrast) that drops on hover.
  *
@@ -903,8 +957,10 @@ body {
    * supports ::details-content; reduced motion opens instantly.
  *
    *   --fold-pad   vertical padding of the heading bar: 16 → 24 px
-   *   --fold-gap   space between the heading and the content: 24 → 40 px,
-   *                the same in every section (text, pictures or table)
+   *   --fold-gap   space between the heading and the content: 24 → 40 px
+   *                in list sections (tables); 8 → 16 px in text sections
+   *                (.content-section), so the paragraph sits close under
+   *                its subtitle
  *
    * ────────────────────────────────────────────────────────────────────── */
 
@@ -1061,6 +1117,10 @@ body {
     }
   }
 
+  .content-section {
+    --fold-gap: clamp(0.5rem, 0.25rem + 0.75vw, 1rem);
+  }
+
   .content-section__grid {
     display: grid;
     gap: 2.5rem;
@@ -1099,6 +1159,146 @@ body {
     .content-section[data-layout='reversed'] .content-section__pictures {
       order: -1;
     }
+
+    /* A carousel has no width of its own: text and pictures get half each. */
+    .content-section__grid[data-carousel],
+    .content-section[data-layout='reversed'] .content-section__grid[data-carousel] {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+
+  /* ─── Picture carousel (The space) ───────────────────────────────────────
+   *
+   * SlideCarousel.astro: one 4:3 picture at a time, swiped or scrolled
+   * sideways (scroll snap) or moved with the arrows under it. Nothing moves
+   * on its own. Arrows are 44px chalk-on-olive circles (WCAG 2.5.8), with a
+   * "2 / 5" count between them.
+   *
+   * ────────────────────────────────────────────────────────────────────── */
+
+  .slides {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .slides__track {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    border-radius: 0.5rem;
+  }
+
+  .slides__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .slides__item {
+    flex: 0 0 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  .content-section__pictures .slides__item img,
+  .slides__item img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 0;
+  }
+
+  .slides__controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+  }
+
+  .slides__button {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background-color: var(--color-olive);
+    color: var(--color-chalk);
+    font-size: 1.125rem;
+    cursor: pointer;
+  }
+
+  .slides__button:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .slides__button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  .slides__count {
+    min-width: 3.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slides__track {
+      scroll-behavior: auto;
+    }
+  }
+
+  /* ─── Defined terms ──────────────────────────────────────────────────────
+   *
+   * Body text written **word**(definition) (Term.astro): the word gets a
+   * dotted underline; hover, focus or tap shows the definition in a black
+   * tooltip (ink) with white text (chalk), AAA. The tooltip is a popover in the top
+   * layer, placed by the script, so folds and the read-more clamp never
+   * cut it off.
+   *
+   * ────────────────────────────────────────────────────────────────────── */
+
+  .term {
+    display: inline;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: inherit;
+    text-decoration: underline dotted;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+    cursor: help;
+  }
+
+  .term:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  .term__tip {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    max-width: min(20rem, calc(100vw - 1rem));
+    padding: 0.5rem 0.75rem;
+    border: 0;
+    border-radius: 0.375rem;
+    background-color: var(--color-ink);
+    color: var(--color-chalk);
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.45;
+    white-space: normal;
+    text-align: start;
   }
 
   /* ─── Events table (Upcoming events) ─────────────────────────────────────

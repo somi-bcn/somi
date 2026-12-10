@@ -1,0 +1,86 @@
+---
+interface Props {
+  text: string;
+  definition?: string;
+  tipId: string;
+}
+
+/** A word in body text with its definition in a tooltip: black, white text,
+ *  shown on hover, keyboard focus and tap; Escape, or a tap elsewhere, hides
+ *  it (WCAG 1.4.13). A button, so keyboards and touch reach it.
+ *  The tooltip is a popover, so section folds and the read-more clamp never
+ *  cut it off. */
+const { text, definition, tipId } = Astro.props;
+---
+
+<button type="button" class="term" aria-describedby={tipId}>{text}</button><span
+  id={tipId}
+  class="term__tip"
+  role="tooltip"
+  popover="manual">{definition}</span
+>
+
+<script>
+  const GAP = 8; // px between the word and the tooltip, and from the screen edge
+  let hideTimer: number | undefined;
+
+  const tipOf = (term: Element) => {
+    const id = term.getAttribute('aria-describedby');
+    return id ? document.getElementById(id) : null;
+  };
+
+  // Above the word, left-aligned with it, kept inside the screen; below the
+  // word when there is no room above.
+  const place = (term: HTMLElement, tip: HTMLElement) => {
+    const word = term.getBoundingClientRect();
+    const box = tip.getBoundingClientRect();
+    const left = Math.min(Math.max(GAP, word.left), window.innerWidth - box.width - GAP);
+    const above = word.top - box.height - GAP;
+    tip.style.left = `${left}px`;
+    tip.style.top = `${above >= GAP ? above : word.bottom + GAP}px`;
+  };
+
+  const show = (term: HTMLElement) => {
+    window.clearTimeout(hideTimer);
+    document.querySelectorAll<HTMLElement>('.term__tip:popover-open').forEach((open) => {
+      if (open !== tipOf(term)) open.hidePopover();
+    });
+    const tip = tipOf(term);
+    if (!tip) return;
+    if (!tip.matches(':popover-open')) tip.showPopover();
+    place(term, tip);
+  };
+
+  const hideAll = () => {
+    document.querySelectorAll<HTMLElement>('.term__tip:popover-open').forEach((tip) => tip.hidePopover());
+  };
+
+  // A short delay so the pointer can move from the word onto the tooltip.
+  const hideSoon = () => {
+    window.clearTimeout(hideTimer);
+    hideTimer = window.setTimeout(hideAll, 150);
+  };
+
+  // Hover only for a mouse; touch shows the tooltip on tap (click) and
+  // keeps it until the next tap elsewhere.
+  const isMouse = (e: PointerEvent) => e.pointerType === 'mouse';
+
+  document.querySelectorAll<HTMLElement>('.term').forEach((term) => {
+    const tip = tipOf(term);
+    term.addEventListener('pointerenter', (e) => isMouse(e) && show(term));
+    term.addEventListener('pointerleave', (e) => isMouse(e) && hideSoon());
+    term.addEventListener('focus', () => show(term));
+    term.addEventListener('blur', hideSoon);
+    term.addEventListener('click', () => show(term));
+    tip?.addEventListener('pointerenter', () => window.clearTimeout(hideTimer));
+    tip?.addEventListener('pointerleave', (e) => isMouse(e) && hideSoon());
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') hideAll();
+  });
+  document.addEventListener('click', (e) => {
+    if (!(e.target as Element | null)?.closest?.('.term, .term__tip')) hideAll();
+  });
+  window.addEventListener('scroll', hideAll, { passive: true });
+</script>
