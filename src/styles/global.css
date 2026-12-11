@@ -1167,6 +1167,101 @@ body {
     }
   }
 
+  /* ─── Second text block (Join) ──────────────────────────────────────────
+   *
+   * Where other sections show pictures: an eye-catching title and markdown
+   * text (bold, italic, underline, links, lists), in its own colour. The
+   * title stays H3 size but weight 800; words in *asterisks* go uppercase,
+   * like the hero accent, with a hand-drawn underline (--rule-h mask in
+   * currentColor, so it follows the block's colour).
+   *
+   * Framed like a hand-made poster: four wobbly strokes, one per side, that
+   * overshoot at the corners. One SVG mask over currentColor, stretched to
+   * the block; non-scaling-stroke keeps the line ~2px whatever its shape. */
+
+  .content-section__aside {
+    --frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' vector-effect='non-scaling-stroke'%3E%3Cpath vector-effect='non-scaling-stroke' d='M0.6 3.6C28 1.6 64 5.2 99.4 2.4'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M97 0.6C98.6 31 95.8 66 97.6 99.4'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M99.2 96.8C69 98.6 33 95.6 0.8 97.6'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M2.8 99.4C1.4 68 4.2 33 2.2 0.6'/%3E%3C/g%3E%3C/svg%3E");
+    position: relative;
+    padding: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  }
+
+  .content-section__aside::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: currentColor;
+    mask: var(--frame) 0 0 / 100% 100% no-repeat;
+    pointer-events: none;
+  }
+
+  .content-section__aside-title {
+    font-size: var(--text-h3);
+    font-weight: 800;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    margin-bottom: var(--gap-h3);
+  }
+
+  .content-section__accent {
+    position: relative;
+    display: inline-block;
+    font-style: normal;
+    font-size: 0.9em;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .content-section__accent::after {
+    content: '';
+    position: absolute;
+    inset: auto -0.05em -0.15em;
+    height: 0.22em;
+    background-color: currentColor;
+    mask: var(--rule-h) center / 100% 100% no-repeat;
+  }
+
+  .content-section__markdown > * + * {
+    margin-top: var(--gap-p);
+  }
+
+  .content-section__markdown ul {
+    list-style: disc;
+    padding-inline-start: 1.25em;
+  }
+
+  .content-section__markdown strong {
+    font-weight: 700;
+  }
+
+  .content-section__markdown a,
+  .content-section__markdown u {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  .content-section__markdown a:hover,
+  .content-section__markdown a:focus-visible {
+    text-decoration-thickness: 2px;
+  }
+
+  .content-section__markdown a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (min-width: 768px) {
+    .content-section__grid[data-has-aside] {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 3rem;
+    }
+
+    .content-section[data-layout='reversed'] .content-section__aside {
+      order: -1;
+    }
+  }
+
   /* ─── Picture carousel (The space) ───────────────────────────────────────
    *
    * SlideCarousel.astro: one 4:3 picture at a time, swiped or scrolled

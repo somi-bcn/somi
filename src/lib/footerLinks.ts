@@ -5,7 +5,8 @@
 export type FooterPart = { text: string } | { label: string; href: string };
 
 const LINK = /\[([^\]]+)\]\(([^)\s]+)\)/g;
-const ALLOWED = /^(https?:\/\/|mailto:|tel:|\/|#)/i;
+/** Addresses a link may point at: web, email, phone, or this site. */
+export const ALLOWED_HREF = /^(https?:\/\/|mailto:|tel:|\/|#)/i;
 
 /** Split the field into lines, each a list of text and link parts. Lines
  *  without content are dropped. */
@@ -19,7 +20,7 @@ export function parseFooterLinks(value: string | null | undefined): FooterPart[]
       for (const match of line.matchAll(LINK)) {
         const [whole, label = '', href = ''] = match;
         if (match.index > last) parts.push({ text: line.slice(last, match.index) });
-        parts.push(ALLOWED.test(href) ? { label, href } : { text: whole });
+        parts.push(ALLOWED_HREF.test(href) ? { label, href } : { text: whole });
         last = match.index + whole.length;
       }
       if (last < line.length) parts.push({ text: line.slice(last) });
@@ -31,5 +32,5 @@ export function parseFooterLinks(value: string | null | undefined): FooterPart[]
 /** Addresses inside `[Label](address)` that the page would refuse to link. */
 export function invalidFooterLinks(value: string | null | undefined): string[] {
   if (!value) return [];
-  return [...value.matchAll(LINK)].map((m) => m[2] ?? '').filter((href) => !ALLOWED.test(href));
+  return [...value.matchAll(LINK)].map((m) => m[2] ?? '').filter((href) => !ALLOWED_HREF.test(href));
 }
