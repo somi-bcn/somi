@@ -2,6 +2,8 @@
 import { stegaClean } from '@sanity/client/stega';
 
 import { normalizeHexColor, sectionStyle, textColorValue } from '../lib/color';
+import { splitAccents } from '../lib/accent';
+import { renderMarkdown } from '../lib/markdown';
 import type { Locale } from '../lib/sanity/locale';
 import { pickLocale } from '../lib/sanity/locale';
 import type { ContentSection, IntlArray } from '../lib/sanity/queries';
@@ -33,6 +35,13 @@ const style = sectionStyle(
 // reserve a column and push the text aside.
 const pictures = (section.pictures ?? []).filter((picture) => stegaClean(picture.url));
 
+// Join's second text block, in place of pictures: a title and markdown text,
+// in its own colour.
+const asideHeading = t(section.aside?.heading);
+const asideHtml = renderMarkdown(t(section.aside?.body));
+const asideColor = textColorValue(stegaClean(section.aside?.textColor));
+const hasAside = Boolean(asideHeading || asideHtml);
+
 const subtitle = t(section.subtitle);
 const body = t(section.body);
 const cta = t(section.cta);
@@ -49,6 +58,7 @@ const cta = t(section.cta);
   <div
     class="content-section__grid"
     data-has-pictures={pictures.length > 0 ? '' : undefined}
+    data-has-aside={hasAside ? '' : undefined}
     data-carousel={carousel && pictures.length > 0 ? '' : undefined}
   >
     <div class="content-section__text">
@@ -63,6 +73,20 @@ const cta = t(section.cta);
           ) : (
             <Pictures pictures={pictures} locale={locale} sizes="(min-width: 768px) 50vw, 100vw" />
           )}
+        </div>
+      )
+    }
+    {
+      hasAside && (
+        <div class="content-section__aside" style={asideColor ? `color: ${asideColor}` : undefined}>
+          {asideHeading && (
+            <h3 class="content-section__aside-title">
+              {splitAccents(asideHeading).map((part, i) =>
+                i % 2 === 1 ? <em class="content-section__accent">{part}</em> : part
+              )}
+            </h3>
+          )}
+          {asideHtml && <div class="prose-col content-section__markdown" set:html={asideHtml} />}
         </div>
       )
     }

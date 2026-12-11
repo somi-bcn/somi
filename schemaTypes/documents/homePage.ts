@@ -1,6 +1,6 @@
 import { defineArrayMember, defineField, defineType } from 'sanity';
 
-import { normalizeHexColor } from '../../src/lib/color';
+import { BRAND_COLOR_OPTIONS, normalizeHexColor } from '../../src/lib/color';
 import { invalidFooterLinks } from '../../src/lib/footerLinks';
 
 type Field = ReturnType<typeof defineField>;
@@ -108,6 +108,66 @@ const items = (type: 'eventItem' | 'agendaItem') =>
   });
 
 const cta = () => defineField({ name: 'cta', title: 'CTA Label', type: 'internationalizedArrayString' });
+
+const brandColor = (name: string, title: string, description?: string) =>
+  defineField({
+    name,
+    title,
+    description,
+    type: 'string',
+    options: { list: BRAND_COLOR_OPTIONS, layout: 'radio', direction: 'horizontal' },
+    initialValue: 'default',
+  });
+
+const MARKDOWN_HELP =
+  'Write **bold**, *italic*, __underlined__ and links as [label](https://…). A blank line starts a new paragraph; lines starting with "- " make a list.';
+
+/** Join: heading, body, and a second text block (eye-catching title and
+ *  markdown text) where the other sections have pictures. */
+const joinSection = () =>
+  section('join', 'Join', [
+    heading(HIDDEN_WHILE_EMPTY),
+    subtitle(),
+    body(),
+    defineField({
+      name: 'aside',
+      title: 'Second text block',
+      description: 'Sits next to the body, where other sections show pictures.',
+      type: 'object',
+      fields: [
+        defineField({
+          name: 'heading',
+          title: 'Title',
+          description:
+            'Shown bold to catch the eye. Put *asterisks* around a few words to underline them with a hand-drawn stroke, e.g. Fes-te *sòcia* de Somi.',
+          type: 'internationalizedArrayString',
+        }),
+        defineField({
+          name: 'body',
+          title: 'Text',
+          description: MARKDOWN_HELP,
+          type: 'internationalizedArrayText',
+        }),
+        brandColor('textColor', 'Text colour', 'Colour of this block’s title and text. Check that it stays easy to read.'),
+      ],
+    }),
+    defineField({
+      name: 'layout',
+      title: 'Layout',
+      type: 'string',
+      options: {
+        list: [
+          { title: 'Normal: body on the left, second block on the right', value: 'normal' },
+          { title: 'Reversed: second block on the left, body on the right', value: 'reversed' },
+        ],
+        layout: 'radio',
+      },
+      initialValue: 'normal',
+    }),
+    cta(),
+    backgroundColor(),
+    textColor(),
+  ]);
 
 /** Text-and-pictures section: heading, subtitle, body, pictures, layout and
  *  colours, plus any `extra` fields. */
@@ -222,7 +282,7 @@ export const homePage = defineType({
     eventsSection('agenda', 'Agenda', 'agendaItem'),
     contentSection('ethos', 'Ethos'),
     contentSection('about', 'About'),
-    contentSection('join', 'Join', [cta()]),
+    joinSection(),
     section('footer', 'Footer', [
       defineField({
         name: 'description',

@@ -24,7 +24,8 @@ export const homeContentQuery = groq`*[_type == "homePage"][0]{
   agenda{ heading, subtitle, items[]{ _key, title, description, day }, backgroundColor, textColor },
   ethos{ ${content} },
   about{ ${content} },
-  join{ ${content}, cta },
+  // Join has a second text block where the others have pictures.
+  join{ heading, subtitle, body, layout, backgroundColor, textColor, aside{ heading, body, textColor }, cta },
   footer{ description, address, hours, contact, links, backgroundColor, textColor },
   "settings": *[_id == "siteSettings"][0]{
     seoTitle,
@@ -57,11 +58,13 @@ export interface ContentSection {
   heading: IntlArray;
   subtitle: IntlArray;
   body: IntlArray;
-  pictures: Picture[] | null;
+  pictures?: Picture[] | null;
   layout: 'normal' | 'reversed' | null;
   backgroundColor: string | null;
   textColor: string | null;
   cta?: IntlArray;
+  /** Join only: a titled markdown block in place of the pictures. */
+  aside?: { heading: IntlArray; body: IntlArray; textColor: string | null } | null;
 }
 
 export interface NewsBanner {
