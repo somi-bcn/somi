@@ -37,7 +37,6 @@
  *   red      #b1302d   brand red (adjusted 2% from manual's #b8322f; better contrast)
  *   teal     #63a4af   brand teal
  *   orange   #ca5d08   brand orange
- *   olive    #4d5233   dark green
  *   ink      #110e0c   near-black — body text, default foreground
  *   chalk    #f7f4f0   near-white — text on dark surfaces
  *
@@ -58,22 +57,18 @@
  *   ✅ AAA all text (≥ 7.00)
  *     ink   on ground    15.31 : 1
  *     ink   on yellow    12.43 : 1
- *     chalk on olive      7.45 : 1
- *     olive on chalk      7.45 : 1   ← olive body text on near-white bg works
  *
  *   ⚠️  AAA large text only (≥ 4.50, < 7.00)
- *     ink   on teal       6.83 : 1   — teal sections: headings/display only
+ *     ink   on teal       6.83 : 1   — teal sections (AA for small text)
  *     red   on ground     5.02 : 1   — accent phrases, large headings
  *     red   on chalk      5.75 : 1   — accent phrases, large headings
- *     olive on ground     6.50 : 1   — display text, pull-quotes
- *     olive on yellow     5.28 : 1   — display text on yellow panels
- *     ground on olive     6.50 : 1   — oversized display on olive panels
+ *     chalk on red        5.75 : 1   — hero and footer (AA for small text)
  *
  *   ❌  decorative / icons / illustrations only (< 4.50)
  *     orange as text or bg — fails on every surface at any size
  *     teal as text color — fails on all light surfaces
  *     red on yellow — 4.08; illustrations/pattern only
- *     red on teal, red on olive, etc.
+ *     red on teal, etc.
  *
  * ─── Teal constraint ────────────────────────────────────────────────────────
  *
@@ -91,9 +86,7 @@
  *   combos where colour alone conveys meaning.
  *
  *   Deuteranopia / Protanopia (red-green):
- *     red + olive → both shift toward the same dark khaki; use shape or
- *                   pattern alongside colour to distinguish them
- *     orange + olive → similar collapse; decorative use only
+ *     red + orange → close in hue; decorative use only
  *
  *   Tritanopia (blue-yellow):
  *     yellow + ground → both appear as a pale warm neutral; rely on
@@ -106,16 +99,12 @@
  *   Default (most sections)       bg-ground      text-ink
  *   Yellow accent                 bg-yellow      text-ink
  *   Teal accent (large text only) bg-teal        text-ink
- *   Olive accent (subtle dark)    bg-olive       text-chalk
  *   — white/black as bg: not in use for Somi
  *
  *   Large text / display combos (headings, overlines, pull-quotes only):
  *     ink   on teal      6.83 : 1   (teal sections)
  *     red   on ground    5.02 : 1   (accent phrases on page base)
  *     red   on chalk     5.75 : 1   (accent phrases on near-white panels)
- *     olive on ground    6.50 : 1   (display text on page base)
- *     olive on yellow    5.28 : 1   (display text on yellow panels)
- *     ground on olive    6.50 : 1   (oversized display on olive panels)
  *
  * ─── Decorative palette ─────────────────────────────────────────────────────
  *
@@ -126,8 +115,6 @@
  *   ground on orange   — reversed fills; edge strip extending from screen edge
  *   yellow on red      — ornamental pattern, festive graphic moments
  *   red on yellow      — 4.08 : 1; bright pop, decorative only
- *   ground on olive    — oversized display qualifies at 6.50 : 1 large text;
- *                        below that size treat as decorative
  *
  * ─── Section rhythm ────────────────────────────────────────────────────
  *
@@ -139,7 +126,10 @@
  *                           + ground body (15.31 : 1). Teal tied to this section;
  *                           removed if section is removed.
  *   6. About        bg-ground   text-ink      15.31 : 1  AAA all text
- *   7. Footer       bg-olive    text-chalk     7.45 : 1  AAA all text
+ *   7. Footer       bg-red      text-chalk     5.75 : 1  AAA large, AA small (as hero)
+ *
+ *   Main colours: teal, red, and chalk/ground. Yellow is kept for the hero's
+ *   accent words and the "ternura radical" moment; olive was dropped (Dec 2026).
  *
  * ─────────────────────────────────────────────────────────────────────────── */
 
@@ -184,11 +174,10 @@
   --color-red:     #b1302d; /* large text and display only; adjusted from manual's #b8322f */
   --color-teal:    #63a4af;
   --color-orange:  #ca5d08; /* icons and illustrations only — fails AAA as text or bg */
-  --color-olive:   #4d5233;
 
   /* near-neutrals */
   --color-ink:     #110e0c; /* body text everywhere; see teal constraint above */
-  --color-chalk:   #f7f4f0; /* text on olive and any future dark surface */
+  --color-chalk:   #f7f4f0; /* text on red and any dark surface */
 
   /* type scale */
   --text-h1:    clamp(3rem, 2.222vw + 2.5rem, 4.5rem);         /* 48 → 72 px */
@@ -830,8 +819,8 @@ body {
    * The script repeats the pictures so the loop is seamless with any number
    * of them, and sets --drift-distance / --drift-duration. Tiles are spaced
    * with margin, not gap, so both halves of the track are exactly equal.
-   * Pauses on hover, keyboard focus and with the pause button (chalk on
-   * olive, 28px target; WCAG 2.2.2 and 2.5.8). Reduced motion: no drift, no
+   * Pauses on hover, keyboard focus and with the pause button (ink on
+   * chalk, 28px target; WCAG 2.2.2 and 2.5.8). Reduced motion: no drift, no
    * copies, and the row can be scrolled by hand.
    *
    * The strip runs edge to edge across the screen. One look
@@ -916,8 +905,8 @@ body {
     width: 1.75rem;
     height: 1.75rem;
     border-radius: 50%;
-    background-color: var(--color-olive);
-    color: var(--color-chalk);
+    background-color: var(--color-chalk);
+    color: var(--color-ink);
     cursor: pointer;
   }
 
@@ -1099,8 +1088,8 @@ body {
     z-index: var(--nav-z);
     padding: 0.5rem 0.9rem;
     border-radius: 999px;
-    background-color: var(--color-olive);
-    color: var(--color-chalk);
+    background-color: var(--color-teal);
+    color: var(--color-ink);
     font-size: 0.8125rem;
     font-weight: 600;
   }
@@ -1264,9 +1253,11 @@ body {
 
   /* ─── Picture carousel (The space) ───────────────────────────────────────
    *
-   * SlideCarousel.astro: one 4:3 picture at a time, swiped or scrolled
+   * SlideCarousel.astro: one whole picture at a time (never cropped: each
+   * keeps its own shape, centred in a frame up to 70svh tall so it fits
+   * beside the text), swiped or scrolled
    * sideways (scroll snap) or moved with the arrows under it. Nothing moves
-   * on its own. Arrows are 44px chalk-on-olive circles (WCAG 2.5.8), with a
+   * on its own. Arrows are 44px ink-on-teal circles (WCAG 2.5.8), with a
    * "2 / 5" count between them.
    *
    * ────────────────────────────────────────────────────────────────────── */
@@ -1284,7 +1275,6 @@ body {
     scroll-behavior: smooth;
     scrollbar-width: none;
     overscroll-behavior-x: contain;
-    border-radius: 0.5rem;
   }
 
   .slides__track::-webkit-scrollbar {
@@ -1295,17 +1285,20 @@ body {
     flex: 0 0 100%;
     scroll-snap-align: start;
     scroll-snap-stop: always;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .content-section__pictures .slides__item img,
   .slides__item img {
     display: block;
-    width: 100%;
+    width: auto;
     height: auto;
-    max-height: none;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-    border-radius: 0;
+    max-width: 100%;
+    max-height: min(70svh, 40rem);
+    object-fit: contain;
+    border-radius: 0.5rem;
   }
 
   .slides__controls {
@@ -1321,8 +1314,8 @@ body {
     width: 2.75rem;
     height: 2.75rem;
     border-radius: 50%;
-    background-color: var(--color-olive);
-    color: var(--color-chalk);
+    background-color: var(--color-teal);
+    color: var(--color-ink);
     font-size: 1.125rem;
     cursor: pointer;
   }
@@ -1641,7 +1634,8 @@ body {
 
   /* ─── Footer ─────────────────────────────────────────────────────────────
    *
-   * Chalk on olive by default (7.45 : 1, AAA); the Studio can override both.
+   * Chalk on red by default, like the hero (5.75 : 1: AAA large, AA small);
+   * the Studio can override both.
    * Columns (Footer.astro): logo and description, then up to four columns
    * (visit, contact, follow, on this page), each shown only with content.
    * One column on phones, two from 600px (logo across the top), all in one
@@ -1652,7 +1646,7 @@ body {
 
   .site-footer {
     padding-block: clamp(2.5rem, 2rem + 2vw, 4rem) 1.5rem;
-    background-color: var(--color-olive);
+    background-color: var(--color-red);
     color: var(--color-chalk);
     font-size: 0.9375rem;
   }
@@ -1769,9 +1763,9 @@ body {
     margin-top: 0;
   }
 
-  /* A tilted sticker: chalk on olive (7.45 : 1, AAA) with an offset red
-   * shadow and a "live" dot that pulses. Always olive, whatever colours the
-   * Studio gives the banner, so it stays the most visible thing on it. */
+  /* A tilted sticker: ink on chalk (AAA) with an offset red shadow and a
+   * "live" dot that pulses. Always chalk, whatever colours the Studio gives
+   * the banner (teal or yellow), so it stays the most visible thing on it. */
   .news-banner__label {
     flex-shrink: 0;
     display: inline-flex;
@@ -1779,8 +1773,8 @@ body {
     gap: 0.5em;
     padding: 0.4em 0.85em;
     border-radius: 999px;
-    background-color: var(--color-olive);
-    color: var(--color-chalk);
+    background-color: var(--color-chalk);
+    color: var(--color-ink);
     box-shadow: 3px 3px 0 var(--color-red);
     transform: rotate(-3deg);
     font-size: clamp(0.8125rem, 0.75rem + 0.35vw, 1rem);
