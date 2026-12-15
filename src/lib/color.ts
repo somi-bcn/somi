@@ -21,7 +21,8 @@ const BRAND_TEXT_COLORS: Record<string, string> = {
   black: 'var(--color-ink)',
   white: 'var(--color-chalk)',
   red: 'var(--color-red)',
-  olive: 'var(--color-olive)',
+  // Olive was dropped from the palette (Dec 2026); blocks saved with it show teal.
+  olive: 'var(--color-teal)',
   yellow: 'var(--color-yellow)',
   teal: 'var(--color-teal)',
 };
@@ -32,7 +33,6 @@ export const BRAND_COLOR_OPTIONS = [
   { title: 'Black', value: 'black' },
   { title: 'White', value: 'white' },
   { title: 'Red', value: 'red' },
-  { title: 'Olive green', value: 'olive' },
   { title: 'Yellow', value: 'yellow' },
   { title: 'Teal', value: 'teal' },
 ];
